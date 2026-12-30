@@ -38,7 +38,7 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 <header>
   <div>
     <h1>PC-XARCH-PROCRUSTES-TRANSFER</h1>
-    <p>Sole conditional Cantorian survivor from <code>invisible-keys-v1.0.7</code> (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs): corridor <strong>T</strong> in Qwen recipients, recipient seam <strong>B</strong> on Llama-3-3B / BGE, and a <strong>30/30</strong> multi-step unlock cliff.</p>
+    <p>Generated deterministically from pinned <code>w10_11m_v2_6arch_30pairs.json</code> (<code>3048396a3e0f</code>). Sole conditional Cantorian survivor from <code>invisible-keys-v1.0.7</code> (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs): corridor <strong>T</strong> in Qwen recipients, recipient seam <strong>B</strong> on Llama-3-3B / BGE, and a <strong>30/30</strong> multi-step unlock cliff.</p>
   </div>
 </header>
 
@@ -50,7 +50,7 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
         <option value="margin">1-Step Avoid Margin (Procrustes - max null)</option>
         <option value="avoid">1-Step Avoid Accuracy</option>
         <option value="unlock">Multi-Step Compositional Unlock (30/30 cliff)</option>
-        <option value="ville">Ville M_t (threshold >= 20)</option>
+        <option value="ville">Ville M_t (threshold &gt;= 20)</option>
       </select>
     </label>
   </div>
@@ -94,55 +94,24 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
         <tr><td><strong>Unlock Potential</strong></td><td>Zero-word cross-paradigm steering (<code>PDK-DARK-07</code>)</td><td class="u-cell">Unverified U</td></tr>
       </tbody>
     </table>
-    <div class="eyebrow" style="margin-top:1rem">Part B N_k* Anchor Budget Crossover (30 Pairs)</div>
+    <div class="eyebrow" style="margin-top:1rem">Part B N_k* Anchor Budget Crossover (30 Pairs, Per-Pair Best Local)</div>
     <table>
-      <thead><tr><th>Anchors N</th><th>Global O(d)</th><th>Best Local kNN</th><th>Global - Local</th></tr></thead>
+      <thead><tr><th>Anchors N</th><th>Global O(d)</th><th>Per-Pair Best Local kNN</th><th>Global - Local</th></tr></thead>
       <tbody>
         <tr><td>30</td><td>0.8270</td><td>0.8557</td><td class="f-cell">-0.0287</td></tr>
         <tr><td>60</td><td>0.8900</td><td>0.8723</td><td class="t-cell">+0.0177</td></tr>
-        <tr><td>120</td><td>0.9410</td><td>0.9163</td><td class="t-cell">+0.0247</td></tr>
-        <tr><td>200</td><td>0.9327</td><td>0.9173</td><td class="t-cell">+0.0153</td></tr>
+        <tr><td>120</td><td>0.9410</td><td>0.9223</td><td class="t-cell">+0.0187</td></tr>
+        <tr><td>200</td><td>0.9327</td><td>0.9287</td><td class="t-cell">+0.0040</td></tr>
         <tr><td>300</td><td>0.9447</td><td>0.9137</td><td class="t-cell">+0.0310</td></tr>
       </tbody>
     </table>
   </section>
 </div>
-<footer class="small">Offline single-file diagnostic. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>.</footer>
+<footer class="small">Offline single-file diagnostic generated directly from pinned JSON. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>.</footer>
 
 <script>
 const MODELS=["BGE-Small-v1.5","Llama-3-3B","Qwen2.5-7B","Qwen3-VL-4B","Qwen3.5-0.8B","Qwen3.5-4B"];
-const PAIRS={
- "BGE-Small-v1.5->Llama-3-3B":{a:.55,m:-.05,u:.1,v:1.106},
- "BGE-Small-v1.5->Qwen2.5-7B":{a:.925,m:.275,u:.5,v:5028.7},
- "BGE-Small-v1.5->Qwen3-VL-4B":{a:.875,m:.225,u:.3,v:603.4},
- "BGE-Small-v1.5->Qwen3.5-0.8B":{a:.85,m:.275,u:.4,v:217.2},
- "BGE-Small-v1.5->Qwen3.5-4B":{a:.825,m:.15,u:.5,v:78.2},
- "Llama-3-3B->BGE-Small-v1.5":{a:.55,m:-.05,u:.0,v:1.106},
- "Llama-3-3B->Qwen2.5-7B":{a:.775,m:.15,u:.1,v:75.816},
- "Llama-3-3B->Qwen3-VL-4B":{a:.875,m:.275,u:.5,v:603.4},
- "Llama-3-3B->Qwen3.5-0.8B":{a:.85,m:.25,u:.4,v:217.2},
- "Llama-3-3B->Qwen3.5-4B":{a:.925,m:.3,u:.5,v:5028.7},
- "Qwen2.5-7B->BGE-Small-v1.5":{a:.6,m:.05,u:.1,v:3.072},
- "Qwen2.5-7B->Llama-3-3B":{a:.475,m:-.1,u:.0,v:.208},
- "Qwen2.5-7B->Qwen3-VL-4B":{a:.875,m:.3,u:.5,v:603.4},
- "Qwen2.5-7B->Qwen3.5-0.8B":{a:.85,m:.225,u:.5,v:217.2},
- "Qwen2.5-7B->Qwen3.5-4B":{a:.875,m:.275,u:.6,v:603.4},
- "Qwen3-VL-4B->BGE-Small-v1.5":{a:.5,m:-.05,u:.0,v:.398},
- "Qwen3-VL-4B->Llama-3-3B":{a:.5,m:-.075,u:.0,v:.398},
- "Qwen3-VL-4B->Qwen2.5-7B":{a:.875,m:.25,u:.5,v:603.4},
- "Qwen3-VL-4B->Qwen3.5-0.8B":{a:.85,m:.275,u:.4,v:217.2},
- "Qwen3-VL-4B->Qwen3.5-4B":{a:.85,m:.25,u:.5,v:217.2},
- "Qwen3.5-0.8B->BGE-Small-v1.5":{a:.525,m:0.0,u:.0,v:.664},
- "Qwen3.5-0.8B->Llama-3-3B":{a:.475,m:-.075,u:.0,v:.208},
- "Qwen3.5-0.8B->Qwen2.5-7B":{a:.725,m:.125,u:.1,v:10.1},
- "Qwen3.5-0.8B->Qwen3-VL-4B":{a:.825,m:.275,u:.6,v:78.2},
- "Qwen3.5-0.8B->Qwen3.5-4B":{a:.825,m:.25,u:.5,v:78.2},
- "Qwen3.5-4B->BGE-Small-v1.5":{a:.55,m:0.0,u:.0,v:1.106},
- "Qwen3.5-4B->Llama-3-3B":{a:.45,m:-.1,u:.0,v:.125},
- "Qwen3.5-4B->Qwen2.5-7B":{a:.875,m:.225,u:.6,v:603.4},
- "Qwen3.5-4B->Qwen3-VL-4B":{a:.875,m:.275,u:.5,v:603.4},
- "Qwen3.5-4B->Qwen3.5-0.8B":{a:.875,m:.275,u:.7,v:603.4}
-};
+const PAIRS={"BGE-Small-v1.5->Llama-3-3B":{"a":0.45,"m":-0.05,"u":0.0,"v":0.099},"BGE-Small-v1.5->Qwen2.5-7B":{"a":0.875,"m":0.275,"u":0.5,"v":585.001},"BGE-Small-v1.5->Qwen3-VL-4B":{"a":0.85,"m":0.25,"u":0.5,"v":351.001},"BGE-Small-v1.5->Qwen3.5-0.8B":{"a":0.925,"m":0.475,"u":0.7,"v":1625.003},"BGE-Small-v1.5->Qwen3.5-4B":{"a":0.825,"m":0.375,"u":0.5,"v":210.6},"Llama-3-3B->BGE-Small-v1.5":{"a":0.475,"m":-0.025,"u":0.0,"v":0.165},"Llama-3-3B->Qwen2.5-7B":{"a":0.775,"m":0.15,"u":0.1,"v":75.816},"Llama-3-3B->Qwen3-VL-4B":{"a":0.9,"m":0.425,"u":0.5,"v":975.002},"Llama-3-3B->Qwen3.5-0.8B":{"a":0.875,"m":0.375,"u":0.4,"v":585.001},"Llama-3-3B->Qwen3.5-4B":{"a":0.825,"m":0.175,"u":0.4,"v":210.6},"Qwen2.5-7B->BGE-Small-v1.5":{"a":0.625,"m":0.05,"u":0.0,"v":3.537},"Qwen2.5-7B->Llama-3-3B":{"a":0.425,"m":-0.125,"u":0.0,"v":0.059},"Qwen2.5-7B->Qwen3-VL-4B":{"a":0.875,"m":0.275,"u":0.4,"v":585.001},"Qwen2.5-7B->Qwen3.5-0.8B":{"a":0.875,"m":0.375,"u":0.6,"v":585.001},"Qwen2.5-7B->Qwen3.5-4B":{"a":0.85,"m":0.25,"u":0.6,"v":351.001},"Qwen3-VL-4B->BGE-Small-v1.5":{"a":0.525,"m":-0.025,"u":0.0,"v":0.458},"Qwen3-VL-4B->Llama-3-3B":{"a":0.4,"m":-0.1,"u":0.0,"v":0.036},"Qwen3-VL-4B->Qwen2.5-7B":{"a":0.75,"m":0.15,"u":0.2,"v":45.49},"Qwen3-VL-4B->Qwen3.5-0.8B":{"a":0.9,"m":0.375,"u":0.7,"v":975.002},"Qwen3-VL-4B->Qwen3.5-4B":{"a":0.875,"m":0.425,"u":0.6,"v":585.001},"Qwen3.5-0.8B->BGE-Small-v1.5":{"a":0.575,"m":0.0,"u":0.1,"v":1.273},"Qwen3.5-0.8B->Llama-3-3B":{"a":0.425,"m":-0.15,"u":0.0,"v":0.059},"Qwen3.5-0.8B->Qwen2.5-7B":{"a":0.8,"m":0.275,"u":0.4,"v":126.36},"Qwen3.5-0.8B->Qwen3-VL-4B":{"a":0.9,"m":0.275,"u":0.5,"v":975.002},"Qwen3.5-0.8B->Qwen3.5-4B":{"a":0.825,"m":0.325,"u":0.5,"v":210.6},"Qwen3.5-4B->BGE-Small-v1.5":{"a":0.5,"m":0.0,"u":0.0,"v":0.275},"Qwen3.5-4B->Llama-3-3B":{"a":0.475,"m":-0.05,"u":0.0,"v":0.165},"Qwen3.5-4B->Qwen2.5-7B":{"a":0.7,"m":0.2,"u":0.1,"v":16.376},"Qwen3.5-4B->Qwen3-VL-4B":{"a":0.85,"m":0.4,"u":0.4,"v":351.001},"Qwen3.5-4B->Qwen3.5-0.8B":{"a":0.925,"m":0.45,"u":0.7,"v":1625.003}};
 function renderMatrix(){
   const mode=document.getElementById("metricSel").value;
   let html="<table><thead><tr><th>Donor \\ Recipient</th>"+MODELS.map(m=>"<th>"+m+"</th>").join("")+"</tr></thead><tbody>";
@@ -152,10 +121,10 @@ function renderMatrix(){
       if(s===d){html+="<td class='d-cell'>diag U</td>";continue;}
       const p=PAIRS[s+"->"+d];
       let txt="",cls="u-cell";
-      if(mode==="margin"){txt=(p.m>=0?"+":"")+p.m.toFixed(3);cls=p.m>0?"t-cell":p.m<0?"f-cell":"u-cell";}
-      else if(mode==="avoid"){txt=p.a.toFixed(3);cls=p.a>=0.7?"t-cell":p.a<0.55?"f-cell":"u-cell";}
-      else if(mode==="unlock"){txt=p.u.toFixed(2);cls=p.u>=0.5?"u-cell":"f-cell";}
-      else{txt=p.v>=20?p.v.toFixed(1):p.v.toFixed(2);cls=p.v>=20?"t-cell":"f-cell";}
+      if(mode==="margin"){txt=(p.m>=0?"+":"")+p.m.toFixed(4);cls=p.m>0?"t-cell":p.m<0?"f-cell":"u-cell";}
+      else if(mode==="avoid"){txt=p.a.toFixed(4);cls=p.a>=0.7?"t-cell":p.a<0.55?"f-cell":"u-cell";}
+      else if(mode==="unlock"){txt=p.u.toFixed(4);cls=p.u>=0.5?"u-cell":"f-cell";}
+      else{txt=p.v.toFixed(3);cls=p.v>=20?"t-cell":"f-cell";}
       html+="<td class='"+cls+"'>"+txt+"</td>";
     }
     html+="</tr>";
@@ -167,7 +136,7 @@ function updateCompass(){
   const l=+document.getElementById("a1").value,c=+document.getElementById("mid").value,r=+document.getElementById("a2").value,M=+document.getElementById("curv").value;
   const hasC=document.getElementById("hasCenter").checked,hasB=document.getElementById("hasBound").checked;
   document.getElementById("a1v").textContent=l;document.getElementById("midv").textContent=c;document.getElementById("a2v").textContent=r;document.getElementById("curvv").textContent=M;
-  const h=1.0,w=1.0; // radius=sqrt(2), opening=90 deg
+  const h=1.0,w=1.0;
   const side=(r-l)/(2*w),front=hasC?(l+r-2*c)/(2*h):null;
   document.getElementById("sideOut").textContent=side.toFixed(1)+" bp/u";
   document.getElementById("frontOut").textContent=front===null?"Unavailable":front.toFixed(1)+" bp/u";
@@ -175,7 +144,7 @@ function updateCompass(){
   if(!hasC){reason="missing_center";}
   else if(!hasB){reason="secants_only";}
   else{
-    const rem=M*2/2; // M*r^2/2 with r^2=2
+    const rem=M*2/2;
     const g0=front-rem,g1=front+rem,h0=side-rem,h1=side+rem;
     if(g0<=0&&0<=g1&&h0<=0&&0<=h1){reason="zero_in_box";}
     else{

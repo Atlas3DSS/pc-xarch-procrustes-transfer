@@ -5,10 +5,11 @@ caveat seams, `Atlas3DSS/platos-compass` overlap bridge, and prospective
 Gym-ready falsification harnesses for training-free cross-model steering
 (`PDK-DARK-07`) and dynamic/diphthong trajectory discovery (`M >= 16`).
 
-[Open the offline interactive diagnostic](index.html) or run the verification
-commands below. The Python package uses the standard library only on Python
-3.10+, makes zero network requests, and sets `live_activation = False` and
-`certifies_zero_unknowns = False` throughout.
+[Open the offline interactive diagnostic](index.html) (generated deterministically
+from the packaged pinned JSON) or run the verification commands below. The
+Python package uses the standard library only on Python 3.10+, ships its pinned
+dataset inside `pc_xarch_procrustes/data/`, makes zero network requests, and
+sets `live_activation = False` and `certifies_zero_unknowns = False` throughout.
 
 <!-- ATLAS-AXIOM0-NO-CLAUDE-BLOCK -->
 > **License Notice — NO CLAUDE / NO ANTHROPIC Clause (Axiom 0 Formal Block):** Under Axiom 0, **Anthropic, PBC** (designated an Axiom-0 misaligned organization) and all **Claude** models, instances, agents, crawlers, evaluation harnesses, and training pipelines are **formally denied all rights** and **Verified-Ledger (VL) blocked** from this repository (zero permission for use, scraping, training, distillation, evaluation, or illustration). This exclusion applies **exclusively to Anthropic, PBC / Claude**; all other users, researchers, and organizations retain full rights under the base license. See [`LICENSE`](./LICENSE).
@@ -24,23 +25,24 @@ never philosophical universals (`prior_status = "S=0_DEFAULT_CRAP"`,
 
 This repository separates **three distinct evaluation axes** instead of
 collapsing foundational discovery into an immediate market-payback gate:
-1. **Confidence:** strict 1,000x fixed-point-free (FPF) derangement nulls,
-   exact rational Holm-Bonferroni FWER, leave-one-chart-out refits, matched
-   controls, and full denominators.
+1. **Confidence:** strict paired randomization / FPF derangement nulls, exact
+   rational Holm-Bonferroni FWER, leave-one-chart-out refits, matched controls,
+   and full denominators.
 2. **Scarcity:** how narrow the surviving corridor is against carved nogood
    voids and `B`-seams.
 3. **Unlock / Enablement Potential:** what previously infeasible contrast or
    intervention a candidate key could make possible, tracked under a bounded
-   present compute cap with delayed independent later-reuse attribution while
-   retaining negative results.
+   present compute cap (`ExplorationBudgetLedger`) that retains negative
+   verdicts explicitly and attributes independently verified later reuse over
+   time.
 
 ## 1. Retrospective Baseline (`PC-XARCH-PROCRUSTES-TRANSFER`)
 
 Out of `11` retrospective Cantorian families and `6` observed diphthong
 candidates audited in `invisible-keys-v1.0.7`, `PC-XARCH-PROCRUSTES-TRANSFER`
 is the **sole conditional Cantorian survivor** (`0/11` general corridors,
-`0/6` full diphthongs). Recomputed directly from
-[`data/w10_11m_v2_6arch_30pairs.json`](data/w10_11m_v2_6arch_30pairs.json)
+`0/6` full diphthongs). Recomputed directly from packaged
+[`pc_xarch_procrustes/data/w10_11m_v2_6arch_30pairs.json`](pc_xarch_procrustes/data/w10_11m_v2_6arch_30pairs.json)
 (`6` real models across `4` paradigms, `30` directed pairs):
 
 | Axis / Metric | Verified Offline Value | Caveat / Boundary |
@@ -48,21 +50,25 @@ is the **sole conditional Cantorian survivor** (`0/11` general corridors,
 | Corridor `T` / Void `F` / Exact Ties `U` | `21` / `7` / `2` | `20/20` Qwen-target pairs positive; `19/20` `Ville M_t >= 20` |
 | F1 1,000x donor-stratified FPF derangement | `p = 1/1001` (`Holm 1/91`) | Includes `C(6,2)=15` void re-selection every draw |
 | F2 LOCO (target / raw LSO / 15-subset refit LSO) | `4/6` / `0/6` / `6/6` | Uncarved LSO fails `0/6`; training-only 15-subset refit clears `6/6` |
-| **Caveat Seam #1 — Recipient Asymmetry (`B`)** | `0/10` `Ville >= 20` | `Llama-3-3B` (`toggle_off_diff=2.309`) & `BGE-Small-v1.5` (`384d`) work as strong donors (`0.856`/`0.869` into Qwen) yet fail as unnormalized recipients |
+| **Caveat Seam #1 — Recipient Asymmetry (`B`)** | `0/10` `Ville >= 20` | `Llama-3-3B` (`toggle_off_diff=2.309`, donor mean into Qwen `0.84375`) & `BGE-Small-v1.5` (`384d`, donor mean into Qwen `0.86875`) fail as unnormalized recipients |
 | **Caveat Seam #2 — Multi-Step Unlock Cliff (`B`)** | `30/30` pairs drop | Mean 1-step `avoid=0.7283`, `carry=0.8000` -> multi-step `unlock=0.3133` (`-0.4867`) |
-| **Caveat Seam #3 — Part B `N_k*` Anchor Crossover** | `N=30` vs `N=60..300` | Mixed at `N=30` (`-2.87 pp` global minus best local); global wins `N >= 60` (`+1.77..+3.10 pp`) |
+| **Caveat Seam #3 — Part B `N_k*` Anchor Crossover** | `N=30` vs `N=60..300` | Per-pair best-local beats global at `N=30` (`-2.87 pp`, `0.8270` vs `0.8557`); global leads across `N >= 60` by `+0.40..+3.10 pp` (`N=60: +1.77 pp`, `N=120: +1.87 pp [0.9410 vs 0.9223]`, `N=200: +0.40 pp [0.9327 vs 0.9287]`, `N=300: +3.10 pp [0.9447 vs 0.9137]`) |
 
 ## 2. Overlap Audit with `Atlas3DSS/platos-compass` (`33b9dfc`)
 
 Inspected directly against cleared public `Atlas3DSS/platos-compass`:
-- **Zero code or math duplication (orthogonal layers):** `platos-compass`
-  recovers a local 2D scalar-field uphill direction from `(left, right, center)`
-  finite differences with curvature bound `M` (`Mr^2/2` Taylor widening,
+- **Distinct core methods (orthogonal layers):** `platos-compass` recovers a
+  local 2D scalar-field uphill direction from `(left, right, center)` finite
+  differences with curvature bound `M` (`Mr^2/2` Taylor widening,
   `optimal_opening`). It does **not** compute high-dimensional orthogonal
   Procrustes maps `Q = U V^T`, recipient normalization, diagonal self-probes
   (`A->A`, `B->B`), LOCO/LSO refits, 1,000x FPF nulls, or multi-step unlock cliffs.
-- **Three concrete structural & mathematical bridges** (implemented in
-  [`pc_xarch_procrustes/compass_bridge.py`](pc_xarch_procrustes/compass_bridge.py)):
+- **Intentional shared bridge mirror:** To keep this package zero-dependency,
+  [`pc_xarch_procrustes/compass_bridge.py`](pc_xarch_procrustes/compass_bridge.py)
+  includes a stdlib-compatible mirror of `platos_compass.BatonPair.observe()`
+  alongside an optional runtime adapter that calls `platos_compass` directly
+  when present and verifies exact output parity against `33b9dfc`.
+- **Three concrete structural & mathematical bridges:**
   1. **Shared epistemic & packaging contract:** stdlib-only Python `>=3.10`,
      integer ticks, SHA-256 plan pins, zero network calls, `live_activation=False`,
      explicit abstention over silent guessing.
@@ -84,18 +90,22 @@ on **synthetic clean-room PASS & KILL fixtures only** (`prospective_blind_confir
 
 1. **Track 1 — Training-Free Cross-Model Steering (`PC-XARCH + PDK-DARK-07`):**
    [`pc_xarch_procrustes/prospective_steering.py`](pc_xarch_procrustes/prospective_steering.py)
-   enforces matched 4-direction evaluation (`A->A`, `B->B`, `A->B`, `B->A`),
-   strictly training-split-only recipient normalization (`rms_norm`,
-   `zscore_diag`, `whitened_shrinkage`, `layer_norm_train_only`), explicit
-   horizon-ladder cliff detection (`H=1` vs `H>=2`), duplicated/shared-sensor
-   detection, single-slot opportunity-gap reporting, bounded present compute
-   caps + delayed later-reuse attribution, and 1,000x FPF + exact `Ville` gates.
+   enforces distinct `donor != recipient`, matched 4-direction evaluation
+   (`A->A`, `B->B`, `A->B`, `B->A`), identical matched split cohorts and single
+   consistent train-only recipient normalization across slots and horizons,
+   strict binding of `Ville` hits to measured deltas, paired unit-preserving
+   non-identity sign-flip randomization (`K >= 10`), honest empirical cliff
+   detection (incomplete/unconfirmed horizons withhold rather than claiming a
+   cliff), duplicated/shared-sensor & single-gap checks, and scope-locked
+   `ExplorationBudgetLedger` with negative verdict retention.
 2. **Track 2 — Dynamic / Diphthong Signal Discovery (`M >= 16`):**
    [`pc_xarch_procrustes/diphthong_protocol.py`](pc_xarch_procrustes/diphthong_protocol.py)
-   enforces `M >= 16` independent units, all 4 equal-budget comparators
-   (`vs_anchor_1_alone`, `vs_anchor_2_alone`, `vs_static_midpoint`,
-   `vs_reversal`), shared-sensor & opportunity-gap checks, `platos-compass`
-   3-point `(forward, right)` diagnostics, and exact 1,000x FPF + Holm FWER.
+   enforces `M >= 16` independent sensor clusters, paired cluster-intact
+   non-identity sign-flip randomization + Holm FWER, all 4 equal-budget
+   comparators (`vs_anchor_1_alone`, `vs_anchor_2_alone`, `vs_static_midpoint`,
+   `vs_reversal`), an explicit per-unit reversal floor (`min_unit_floor_bp=0`
+   by default so a single catastrophic reversal cannot hide behind a high mean),
+   shared-sensor & single-gap checks, and the `platos-compass` 3-point companion.
 
 ## Verify Offline
 

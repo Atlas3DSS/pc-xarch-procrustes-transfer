@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from fractions import Fraction
 import importlib.util
+import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import unittest
@@ -14,12 +18,20 @@ if str(ROOT) not in sys.path:
 
 from pc_xarch_procrustes import (
     DATA_SHA256_EXPECTED,
+    DiphthongTrial,
+    DirectionSlotObservation,
     ExplorationBudgetLedger,
+    SteeringHorizonPanel,
     analyze_platos_compass_overlap,
     audit_xarch_corridor,
+    build_synthetic_diphthong_cohort,
+    build_synthetic_steering_panels,
     compass_3pt_diphthong_decomposition,
     compass_steering_abstention_probe,
+    evaluate_prospective_diphthong,
+    evaluate_prospective_steering,
     load_w10_11m_v2_dataset,
+    render_offline_html,
     run_diphthong_synthetic_selftest,
     run_steering_synthetic_selftest,
 )
@@ -71,17 +83,70 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
         s1 = rep["caveat_seams_B"]["seam_1_recipient_asymmetry"]
         self.assertAlmostEqual(s1["cross_regime_8pair_mean_asymmetry"], 0.3625, places=6)
         self.assertAlmostEqual(s1["cross_regime_8pair_mean_vs_sym_mid"], 0.18125, places=6)
+        self.assertAlmostEqual(
+            s1["per_target"]["Llama-3-3B"]["donor_into_qwen_mean_avoid"], 0.84375, places=5
+        )
+        self.assertAlmostEqual(
+            s1["per_target"]["BGE-Small-v1.5"]["donor_into_qwen_mean_avoid"], 0.86875, places=5
+        )
 
-        # Seam 3: Part B N=30 mixed vs N=60..300 global wins
+        # Seam 3: exact Part B N=30..300 per-pair best local values
         s3 = rep["caveat_seams_B"]["seam_3_part_b_anchor_budget_crossover"]
-        self.assertLess(s3["30"]["global_minus_local_best"], 0.0)
-        for nk in ("60", "120", "200", "300"):
-            self.assertGreater(s3[nk]["global_minus_local_best"], 0.0)
+        self.assertAlmostEqual(s3["30"]["global_minus_local_best"], -0.0287, places=4)
+        self.assertAlmostEqual(s3["60"]["global_minus_local_best"], 0.0177, places=4)
+        self.assertAlmostEqual(s3["120"]["local_best_mean"], 0.9223, places=4)
+        self.assertAlmostEqual(s3["120"]["global_minus_local_best"], 0.0187, places=4)
+        self.assertAlmostEqual(s3["200"]["local_best_mean"], 0.9287, places=4)
+        self.assertAlmostEqual(s3["200"]["global_minus_local_best"], 0.0040, places=4)
+        self.assertAlmostEqual(s3["300"]["global_minus_local_best"], 0.0310, places=4)
 
-    def test_02_platos_compass_overlap_and_exact_compat_parity(self) -> None:
-        # Test stdlib mirror
+    def test_02_index_html_exact_generated_match_every_pair_and_part_b(self) -> None:
+        html_path = ROOT / "index.html"
+        actual_html = html_path.read_text(encoding="utf-8")
+        expected_html = render_offline_html()
+        self.assertEqual(actual_html, expected_html, "index.html drifted from render_offline_html()")
+
+        # Parse MODELS, PAIRS, and Part B table directly out of index.html & cross-check all 30 pairs!
+        m_models = re.search(r"const MODELS=(\[[^\n]+\]);", actual_html)
+        m_pairs = re.search(r"const PAIRS=(\{[^\n]+\});", actual_html)
+        self.assertIsNotNone(m_models)
+        self.assertIsNotNone(m_pairs)
+        assert m_models is not None and m_pairs is not None
+
+        html_models = json.loads(m_models.group(1))
+        html_pairs = json.loads(m_pairs.group(1))
+        w11, _ = load_w10_11m_v2_dataset()
+        self.assertEqual(html_models, sorted(w11["models"].keys()))
+        self.assertEqual(len(html_pairs), 30)
+
+        for pname, pair in w11["part_a_pairs"].items():
+            gp = pair["global_procrustes"]
+            max_null = max(
+                float(pair["uniform_scaling_null"]["avoid_acc"]),
+                float(pair["shuffled_wall_null_avoid"]),
+            )
+            entry = html_pairs[pname]
+            self.assertAlmostEqual(entry["a"], float(gp["avoid_acc"]), places=6, msg=pname)
+            self.assertAlmostEqual(entry["m"], float(gp["avoid_acc"]) - max_null, places=6, msg=pname)
+            self.assertAlmostEqual(entry["u"], float(gp["unlock_rate"]), places=6, msg=pname)
+            self.assertAlmostEqual(entry["v"], float(gp["ville_mt"]), places=6, msg=pname)
+
+        # Spot-check exact previously drifted Qwen2.5-7B Ville values & Part B rows in HTML
+        self.assertAlmostEqual(html_pairs["Qwen3.5-0.8B->Qwen2.5-7B"]["v"], 126.36, places=2)
+        self.assertAlmostEqual(html_pairs["Qwen3.5-4B->Qwen2.5-7B"]["v"], 16.376, places=3)
+        for expected_row in (
+            "<tr><td>30</td><td>0.8270</td><td>0.8557</td><td class=\"f-cell\">-0.0287</td></tr>",
+            "<tr><td>60</td><td>0.8900</td><td>0.8723</td><td class=\"t-cell\">+0.0177</td></tr>",
+            "<tr><td>120</td><td>0.9410</td><td>0.9223</td><td class=\"t-cell\">+0.0187</td></tr>",
+            "<tr><td>200</td><td>0.9327</td><td>0.9287</td><td class=\"t-cell\">+0.0040</td></tr>",
+            "<tr><td>300</td><td>0.9447</td><td>0.9137</td><td class=\"t-cell\">+0.0310</td></tr>",
+        ):
+            self.assertIn(expected_row, actual_html)
+
+    def test_03_platos_compass_overlap_and_exact_compat_parity(self) -> None:
         ov_compat = analyze_platos_compass_overlap()
-        self.assertFalse(ov_compat["code_duplication_exists"])
+        self.assertFalse(ov_compat["core_method_duplication_exists"])
+        self.assertTrue(ov_compat["stdlib_compat_mirror_included"])
         self.assertFalse(ov_compat["live_activation"])
         vm = ov_compat["verified_counterexample_match"]
         self.assertEqual(vm["unbounded_reason"], "secants_only")
@@ -90,7 +155,6 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
         self.assertTrue(vm["curved_M4000_heading_withheld"])
         self.assertEqual(vm["diphthong_missing_mid_reason"], "missing_center")
 
-        # If sibling public platos-compass checkout is present locally, verify EXACT output equality!
         sibling_compass = ROOT.parent / "platos-compass" / "platos_compass" / "compass.py"
         if sibling_compass.exists():
             spec = importlib.util.spec_from_file_location("platos_compass_pub", sibling_compass)
@@ -118,7 +182,7 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             )
             self.assertEqual(d_a["compass_output"], d_b["compass_output"])
 
-    def test_03_prospective_steering_synthetic_pass_kill_and_budget_cap(self) -> None:
+    def test_04_prospective_steering_selftest_and_hostile_attacks(self) -> None:
         res = run_steering_synthetic_selftest()
         self.assertEqual(res["mode"], "SYNTHETIC_FIXTURE_ONLY")
         self.assertFalse(res["prospective_blind_confirmation"])
@@ -129,13 +193,125 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
         self.assertEqual(res["shared_sensor_verdict"], "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS")
         self.assertEqual(res["single_gap_verdict"], "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS")
 
-        # Hard compute cap enforcement
-        cap_ledger = ExplorationBudgetLedger("cap_test", compute_cap=2, capability_question="Cap enforcement")
-        self.assertTrue(cap_ledger.reserve("a1", 2))
-        self.assertFalse(cap_ledger.reserve("a2", 1))
+        p_h1, p_h4 = build_synthetic_steering_panels()
+
+        # Attack 2a: string "false" flags MUST raise ValueError (never truthy!)
+        with self.assertRaises(ValueError):
+            replace(p_h1, prospective_blind="false")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            replace(p_h1, separate_confirmation="false")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            replace(p_h1.slots[0], train_only_norm_verified="false")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            replace(p_h1.slots[0], matched_control_verified="false")  # type: ignore[arg-type]
+
+        # Attack 2b: donor == recipient MUST raise ValueError
+        with self.assertRaises(ValueError):
+            replace(p_h1, recipient_model=p_h1.donor_model)
+
+        # Attack 2c: unequal split counts (5/6/7/8) across slots MUST block
+        uneq_slots = (
+            replace(
+                p_h1.slots[0],
+                split_ids=p_h1.slots[0].split_ids[:10],
+                split_margins_bp=p_h1.slots[0].split_margins_bp[:10],
+                null_baseline_bp=p_h1.slots[0].null_baseline_bp[:10],
+                ville_hit_bits=p_h1.slots[0].ville_hit_bits[:10],
+            ),
+            replace(
+                p_h1.slots[1],
+                split_ids=p_h1.slots[1].split_ids[:11],
+                split_margins_bp=p_h1.slots[1].split_margins_bp[:11],
+                null_baseline_bp=p_h1.slots[1].null_baseline_bp[:11],
+                ville_hit_bits=p_h1.slots[1].ville_hit_bits[:11],
+            ),
+            p_h1.slots[2],
+            p_h1.slots[3],
+        )
+        r_uneq = evaluate_prospective_steering([replace(p_h1, slots=uneq_slots)])
+        self.assertEqual(r_uneq["verdict"], "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS")
+        self.assertTrue(any("SPLIT_COHORT_MISMATCH" in e for e in r_uneq["horizon_results"][1]["slot_errors"]))
+
+        # Attack 2d: mixed train-only normalization across slots MUST kill
+        mixed_slots = (
+            p_h1.slots[0],
+            replace(p_h1.slots[1], norm_method="zscore_diag"),
+            p_h1.slots[2],
+            p_h1.slots[3],
+        )
+        r_mix = evaluate_prospective_steering([replace(p_h1, slots=mixed_slots)])
+        self.assertEqual(r_mix["verdict"], "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT")
+        self.assertTrue(any("MIXED_NORM_METHOD" in e for e in r_mix["horizon_results"][1]["slot_errors"]))
+
+        # Attack 2e: cross-horizon receipt reuse MUST block (never survive!)
+        dup_rec_h4 = replace(
+            p_h4,
+            slots=(replace(p_h4.slots[0], receipt_id=p_h1.slots[0].receipt_id), p_h4.slots[1], p_h4.slots[2], p_h4.slots[3]),
+        )
+        r_dup_rec = evaluate_prospective_steering([p_h1, dup_rec_h4])
+        self.assertEqual(r_dup_rec["verdict"], "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS")
+        self.assertFalse(r_dup_rec["horizon_cliff_detected"])
+
+        # Attack 2f: cross-horizon different scope or donor/recipient MUST raise ValueError
+        with self.assertRaises(ValueError):
+            evaluate_prospective_steering([p_h1, replace(p_h4, scope="other_scope")])
+        with self.assertRaises(ValueError):
+            evaluate_prospective_steering([p_h1, replace(p_h4, recipient_model="OtherModel")])
+
+        # Attack 2g: H=1 PASS + H=4 unblind MUST withhold (never claim empirical cliff!)
+        r_unblind = evaluate_prospective_steering([p_h1, replace(p_h4, prospective_blind=False)])
+        self.assertEqual(r_unblind["verdict"], "WITHHELD_INCOMPLETE_OR_UNCONFIRMED_HORIZON")
+        self.assertFalse(r_unblind["horizon_cliff_detected"])
+
+        # Attack 2h: non-monotone (H=1 fails, H=4 passes) MUST kill, not survive
+        p_h1_fail = replace(
+            p_h1,
+            slots=(
+                p_h1.slots[0],
+                p_h1.slots[1],
+                replace(p_h4.slots[2], horizon=1, receipt_id="r1_fail_ab"),
+                replace(p_h4.slots[3], horizon=1, receipt_id="r1_fail_ba"),
+            ),
+        )
+        p_h4_pass = replace(
+            p_h4,
+            slots=(
+                p_h4.slots[0],
+                p_h4.slots[1],
+                replace(p_h1.slots[2], horizon=4, receipt_id="r4_pass_ab"),
+                replace(p_h1.slots[3], horizon=4, receipt_id="r4_pass_ba"),
+            ),
+        )
+        r_nonmono = evaluate_prospective_steering([p_h1_fail, p_h4_pass])
+        self.assertEqual(r_nonmono["verdict"], "KILLED_NONMONOTONE_HORIZON_RESPONSE")
+        self.assertFalse(r_nonmono["horizon_cliff_detected"])
+
+        # Attack 2i: forged/unbound Ville hit bits MUST block
+        forged_bits = tuple(1 for _ in p_h4.slots[2].ville_hit_bits)  # deltas are negative!
+        p_h4_forged = replace(
+            p_h4,
+            slots=(p_h4.slots[0], p_h4.slots[1], replace(p_h4.slots[2], ville_hit_bits=forged_bits), p_h4.slots[3]),
+        )
+        r_forged = evaluate_prospective_steering([p_h1, p_h4_forged])
+        self.assertEqual(r_forged["verdict"], "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS")
+        self.assertTrue(any("VILLE_HITS_UNBOUND_TO_EVIDENCE" in e for e in r_forged["horizon_results"][4]["slot_errors"]))
+
+        # Attack 2j: negative or <=1 Ville threshold MUST raise ValueError
+        for bad_vt in (Fraction(-5, 1), Fraction(0, 1), Fraction(1, 1)):
+            with self.assertRaises(ValueError):
+                evaluate_prospective_steering([p_h1], ville_threshold=bad_vt)
+
+        # Attack 2k: ledger literal bool authorized, cross-scope charge, negative verdict retention
+        cap_ledger = ExplorationBudgetLedger("cap_test", compute_cap=3, capability_question="Cap enforcement")
+        self.assertFalse(cap_ledger.reserve("cap_test", "a0", 1, authorized="false"))  # type: ignore[arg-type]
+        self.assertFalse(cap_ledger.reserve("WRONG_SCOPE", "a0", 1, authorized=True))
+        self.assertTrue(cap_ledger.reserve("cap_test", "a1", 2, authorized=True))
+        self.assertFalse(cap_ledger.reserve("cap_test", "a2", 2, authorized=True))
+        self.assertTrue(cap_ledger.record_outcome("cap_test", "a1", "KILLED_NULL", is_negative=True))
+        self.assertEqual(cap_ledger.summary()["negative_outcomes_retained"], 1)
         self.assertEqual(cap_ledger.spent, 2)
 
-    def test_04_prospective_diphthong_synthetic_pass_and_kills(self) -> None:
+    def test_05_prospective_diphthong_selftest_and_hostile_attacks(self) -> None:
         res = run_diphthong_synthetic_selftest()
         self.assertEqual(res["mode"], "SYNTHETIC_FIXTURE_ONLY")
         self.assertFalse(res["prospective_blind_confirmation"])
@@ -144,11 +320,60 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
         self.assertEqual(res["pass_verdict"], "SURVIVED_PROSPECTIVE_DIPHTHONG")
         self.assertEqual(res["m8_verdict"], "UNDERPOWERED_M_LT_16")
         self.assertEqual(res["budget_kill_verdict"], "KILLED_BUDGET_MISMATCH")
-        self.assertEqual(res["reversal_kill_verdict"], "KILLED_BY_COMPARATOR")
+        self.assertEqual(res["floor_reversal_kill_verdict"], "KILLED_BY_COMPARATOR")
         self.assertEqual(res["single_gap_verdict"], "BLOCKED_MISSING_COMPARATOR")
         self.assertEqual(res["shared_sensor_verdict"], "BLOCKED_SHARED_OR_DUPLICATED_SENSOR")
 
-    def test_05_cli_exit_zero_and_zero_home_or_private_leaks(self) -> None:
+        # Attack 3a: score_forward_bp=None or bool MUST raise ValueError (never TypeError!)
+        with self.assertRaises(ValueError):
+            DiphthongTrial(
+                unit_id="u0", receipt_id="r0", sensor_source_id="s0", budget_unit="flops",
+                budget_forward=10, budget_anchor_1=10, budget_anchor_2=10, budget_midpoint=10, budget_reversal=10,
+                score_forward_bp=None,  # type: ignore[arg-type]
+                score_anchor_1_bp=5000, score_anchor_2_bp=5000, score_midpoint_bp=5000, score_reversal_bp=5000,
+            )
+        with self.assertRaises(ValueError):
+            DiphthongTrial(
+                unit_id="u0", receipt_id="r0", sensor_source_id="s0", budget_unit="flops",
+                budget_forward=10, budget_anchor_1=10, budget_anchor_2=10, budget_midpoint=10, budget_reversal=10,
+                score_forward_bp=True,  # type: ignore[arg-type]
+                score_anchor_1_bp=5000, score_anchor_2_bp=5000, score_midpoint_bp=5000, score_reversal_bp=5000,
+            )
+
+        # Attack 3b: string "false" confirmation flag MUST raise ValueError
+        cohort = build_synthetic_diphthong_cohort(16)
+        with self.assertRaises(ValueError):
+            evaluate_prospective_diphthong(
+                "diph_bad_flag", cohort, prospective_blind="false", separate_confirmation=True  # type: ignore[arg-type]
+            )
+
+        # Attack 3c: 16-unit diphthong with high mean (+3400 bp) but one -1100 bp unit reversal MUST FAIL!
+        cohort_rev = build_synthetic_diphthong_cohort(16, unit0_reversal_override=9620)
+        r_rev = evaluate_prospective_diphthong(
+            "diph_floor_test", cohort_rev, prospective_blind=True, separate_confirmation=True
+        )
+        self.assertEqual(r_rev["verdict"], "KILLED_BY_COMPARATOR")
+        self.assertGreater(r_rev["comparator_results"]["vs_reversal"]["mean_cluster_delta_bp"], 3000.0)
+        self.assertEqual(r_rev["comparator_results"]["vs_reversal"]["worst_unit_delta_bp"], -1100)
+        self.assertFalse(r_rev["comparator_results"]["vs_reversal"]["floor_cleared"])
+
+        # Attack 3d: 32 trials across only 8 sensor clusters MUST block (independent clusters < 16)
+        r_8cl = evaluate_prospective_diphthong(
+            "diph_8_clusters",
+            build_synthetic_diphthong_cohort(32, n_distinct_sensors=8),
+            prospective_blind=True,
+            separate_confirmation=True,
+        )
+        self.assertEqual(r_8cl["verdict"], "BLOCKED_SHARED_OR_DUPLICATED_SENSOR")
+
+    def test_06_packaging_data_location_cli_and_zero_leaks(self) -> None:
+        # Blocker 4 check: dataset lives inside package & pyproject declares package-data
+        pkg_data = ROOT / "pc_xarch_procrustes" / "data" / "w10_11m_v2_6arch_30pairs.json"
+        self.assertTrue(pkg_data.is_file())
+        self.assertFalse((ROOT / "data").exists(), "stale top-level data/ dir must not exist")
+        pyproject_txt = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('pc_xarch_procrustes = ["data/*.json"]', pyproject_txt)
+
         proc = subprocess.run(
             [sys.executable, "-B", "-W", "error", "-m", "pc_xarch_procrustes.cli"],
             cwd=str(ROOT),
@@ -157,7 +382,7 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             check=True,
         )
         self.assertIn("PC-XARCH-PROCRUSTES-TRANSFER: T=21 F=7 U=2", proc.stdout)
-        self.assertIn("PLATOS_COMPASS_OVERLAP: duplication=False", proc.stdout)
+        self.assertIn("PLATOS_COMPASS_OVERLAP: core_method_duplication=False stdlib_compat_mirror=True", proc.stdout)
         self.assertIn("PROSPECTIVE_SYNTHETIC_SELFTEST", proc.stdout)
 
         forbidden = (

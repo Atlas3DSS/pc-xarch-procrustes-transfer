@@ -1,20 +1,25 @@
 """Prospective Gym-ready falsifier for Training-Free Cross-Model Steering (PC-XARCH + PDK-DARK-07).
 
 Methods-only, pure Python >=3.10 standard library (zero private data, zero live activation):
-  - Matched 4-direction evaluation at each horizon H: A->A, B->B, A->B, B->A.
-  - Strictly training-split-only recipient normalization (no transductive test leakage).
-  - 1-step vs longer-horizon (H >= 2) cliff tracking (separates 1-step steering from planning).
-  - Duplicated/shared-sensor and single-slot opportunity-gap checks.
-  - Bounded present exploration compute cap + delayed later-reuse attribution (NO immediate
-    payback or market-utility gate for foundational search; negatives always retained).
-  - Exact 1,000x fixed-point-free derangement null + exact Ville e-process.
+  - Strictly typed frozen scope, distinct donor != recipient, globally unique cross-horizon
+    receipt IDs, matched split counts & single consistent train-only recipient normalization
+    across all 4 direction slots (A->A, B->B, A->B, B->A) and all tested horizons.
+  - Exact binding of Ville e-process hits to measured split deltas ((aligned - null) > margin_bp);
+    never accepts unverified or mismatched hit bits or non-positive Ville thresholds.
+  - Paired unit-preserving non-identity sign-flip randomization over K >= 10 independent splits
+    (preserves paired cohort alignment rather than pooling 2M unpaired values).
+  - Honest multi-step cliff: emits SURVIVED_1STEP_WITH_MULTISTEP_CLIFF ONLY when H=1 clears
+    AND a fully complete, normalized, matched, blind, separately confirmed H>=2 panel empirically
+    fails; incomplete or unconfirmed horizons withhold cleanly (never misclassified as cliff).
+  - Scope-bound ExplorationBudgetLedger enforcing literal bool authorization, capping present
+    compute, retaining negative verdicts linked by attempt_id, and tracking delayed later reuse
+    without refunding effort or imposing an immediate market-payback gate.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
-import math
 import random
 from statistics import mean
 from typing import Any
@@ -25,32 +30,45 @@ VALID_DIRECTIONS = ("A->A", "B->B", "A->B", "B->A")
 ALLOWED_TRAIN_ONLY_NORMS = frozenset(
     {"rms_norm", "zscore_diag", "whitened_shrinkage", "layer_norm_train_only"}
 )
+MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL = 10
 
 
 class ExplorationBudgetLedger:
-    """Caps present foundational exploration compute without requiring immediate payback.
+    """Scope-locked ledger capping present exploration compute and retaining negative verdicts.
 
-    Records independently verified later reuse over time; reuse never refunds spent
-    compute or alters the recorded empirical verdict of an attempt.
+    No immediate market-payback gate. Verified later reuse is attributed by independent
+    downstream decision ID without refunding spent compute or altering the recorded verdict.
     """
 
     def __init__(self, scope: str, compute_cap: int, capability_question: str) -> None:
-        if not isinstance(scope, str) or not scope.strip():
+        if type(scope) is not str or not scope.strip():
             raise ValueError("NONEMPTY_SCOPE_REQUIRED")
         if type(compute_cap) is not int or compute_cap <= 0:
             raise ValueError("POSITIVE_INTEGER_COMPUTE_CAP_REQUIRED")
-        if not isinstance(capability_question, str) or not capability_question.strip():
+        if type(capability_question) is not str or not capability_question.strip():
             raise ValueError("NONEMPTY_CAPABILITY_QUESTION_REQUIRED")
         self.scope = scope
         self.compute_cap = compute_cap
         self.capability_question = capability_question
         self.spent = 0
         self._attempts: dict[str, int] = {}
+        self._outcomes: dict[str, dict[str, Any]] = {}
         self._later_uses: dict[str, str] = {}
 
-    def reserve(self, attempt_id: str, cost: int, *, authorized: bool = True) -> bool:
-        """Charge authorized exploration compute up front, even on negative results."""
-        if not authorized or not isinstance(attempt_id, str) or not attempt_id:
+    def reserve(
+        self,
+        scope: str,
+        attempt_id: str,
+        cost: int,
+        *,
+        authorized: bool = True,
+    ) -> bool:
+        """Charge authorized same-scope exploration compute up front, even on failure."""
+        if scope != self.scope:
+            return False
+        if type(authorized) is not bool or not authorized:
+            return False
+        if type(attempt_id) is not str or not attempt_id.strip():
             return False
         if type(cost) is not int or cost <= 0:
             return False
@@ -62,19 +80,47 @@ class ExplorationBudgetLedger:
         self.spent += cost
         return True
 
+    def record_outcome(
+        self,
+        scope: str,
+        attempt_id: str,
+        verdict: str,
+        *,
+        is_negative: bool,
+    ) -> bool:
+        """Bind an immutable attempt verdict (retaining negatives explicitly alongside cost)."""
+        if scope != self.scope or attempt_id not in self._attempts:
+            return False
+        if type(verdict) is not str or not verdict.strip():
+            return False
+        if type(is_negative) is not bool:
+            return False
+        if attempt_id in self._outcomes:
+            return False
+        self._outcomes[attempt_id] = {
+            "attempt_id": attempt_id,
+            "cost": self._attempts[attempt_id],
+            "verdict": verdict,
+            "is_negative": is_negative,
+        }
+        return True
+
     def record_later_use(
         self,
+        scope: str,
         attempt_id: str,
         decision_id: str,
         *,
         independently_verified: bool,
     ) -> bool:
         """Attribute a later downstream use without refunding compute or altering verdict."""
+        if scope != self.scope:
+            return False
         if type(independently_verified) is not bool or not independently_verified:
             return False
         if attempt_id not in self._attempts:
             return False
-        if not isinstance(decision_id, str) or not decision_id:
+        if type(decision_id) is not str or not decision_id.strip():
             return False
         if decision_id in self._later_uses:
             return False
@@ -82,6 +128,7 @@ class ExplorationBudgetLedger:
         return True
 
     def summary(self) -> dict[str, Any]:
+        neg_n = sum(1 for o in self._outcomes.values() if o["is_negative"])
         return {
             "scope": self.scope,
             "capability_question": self.capability_question,
@@ -89,6 +136,9 @@ class ExplorationBudgetLedger:
             "spent": self.spent,
             "remaining": self.compute_cap - self.spent,
             "attempts_logged": len(self._attempts),
+            "outcomes_recorded": len(self._outcomes),
+            "negative_outcomes_retained": neg_n,
+            "retained_outcomes": dict(self._outcomes),
             "verified_later_uses": len(self._later_uses),
             "market_payback_gate_applied": False,
             "negatives_retained": True,
@@ -106,6 +156,7 @@ class DirectionSlotObservation:
     norm_method: str
     train_only_norm_verified: bool
     matched_control_verified: bool
+    split_ids: tuple[str, ...]
     split_margins_bp: tuple[int, ...]
     null_baseline_bp: tuple[int, ...]
     ville_hit_bits: tuple[int, ...]
@@ -115,24 +166,36 @@ class DirectionSlotObservation:
             raise ValueError(f"INVALID_DIRECTION:{self.direction}")
         if type(self.horizon) is not int or self.horizon < 1:
             raise ValueError(f"INVALID_HORIZON:{self.horizon}")
-        if not isinstance(self.receipt_id, str) or not self.receipt_id:
+        if type(self.receipt_id) is not str or not self.receipt_id.strip():
             raise ValueError("RECEIPT_ID_REQUIRED")
-        if not isinstance(self.sensor_source_id, str) or not self.sensor_source_id:
+        if type(self.sensor_source_id) is not str or not self.sensor_source_id.strip():
             raise ValueError("SENSOR_SOURCE_ID_REQUIRED")
+        if type(self.norm_method) is not str or not self.norm_method.strip():
+            raise ValueError("NORM_METHOD_REQUIRED")
         if type(self.train_only_norm_verified) is not bool:
             raise ValueError("LITERAL_BOOL_TRAIN_ONLY_NORM_REQUIRED")
         if type(self.matched_control_verified) is not bool:
             raise ValueError("LITERAL_BOOL_MATCHED_CONTROL_REQUIRED")
-        if not self.split_margins_bp or len(self.split_margins_bp) != len(
-            self.null_baseline_bp
+        if (
+            type(self.split_ids) is not tuple
+            or not self.split_ids
+            or any(type(sid) is not str or not sid.strip() for sid in self.split_ids)
+            or len(set(self.split_ids)) != len(self.split_ids)
         ):
-            raise ValueError("SPLIT_MARGINS_AND_NULL_MUST_BE_NONEMPTY_EQUAL_LEN")
+            raise ValueError("UNIQUE_NONEMPTY_SPLIT_IDS_TUPLE_REQUIRED")
+        if (
+            type(self.split_margins_bp) is not tuple
+            or type(self.null_baseline_bp) is not tuple
+            or type(self.ville_hit_bits) is not tuple
+        ):
+            raise ValueError("OBSERVATION_ARRAYS_MUST_BE_TUPLES")
+        n = len(self.split_ids)
+        if not (len(self.split_margins_bp) == len(self.null_baseline_bp) == len(self.ville_hit_bits) == n):
+            raise ValueError("SPLIT_IDS_MARGINS_NULL_VILLE_LEN_MISMATCH")
         for x in self.split_margins_bp + self.null_baseline_bp:
             if type(x) is not int or not -10000 <= x <= 10000:
                 raise ValueError(f"OUT_OF_BASIS_PTS_DOMAIN:{x}")
-        if not self.ville_hit_bits or any(
-            type(b) is not int or b not in (0, 1) for b in self.ville_hit_bits
-        ):
+        if any(type(b) is not int or b not in (0, 1) for b in self.ville_hit_bits):
             raise ValueError("VILLE_HITS_MUST_BE_BINARY_INTS")
 
 
@@ -147,6 +210,27 @@ class SteeringHorizonPanel:
     slots: tuple[DirectionSlotObservation, ...]
     prospective_blind: bool
     separate_confirmation: bool
+
+    def __post_init__(self) -> None:
+        if type(self.scope) is not str or not self.scope.strip():
+            raise ValueError("NONEMPTY_PANEL_SCOPE_REQUIRED")
+        if type(self.horizon) is not int or self.horizon < 1:
+            raise ValueError(f"INVALID_PANEL_HORIZON:{self.horizon}")
+        if type(self.donor_model) is not str or not self.donor_model.strip():
+            raise ValueError("NONEMPTY_DONOR_MODEL_REQUIRED")
+        if type(self.recipient_model) is not str or not self.recipient_model.strip():
+            raise ValueError("NONEMPTY_RECIPIENT_MODEL_REQUIRED")
+        if self.donor_model == self.recipient_model:
+            raise ValueError(f"DONOR_EQUALS_RECIPIENT_FORBIDDEN:{self.donor_model}")
+        if type(self.prospective_blind) is not bool:
+            raise ValueError("LITERAL_BOOL_PROSPECTIVE_BLIND_REQUIRED")
+        if type(self.separate_confirmation) is not bool:
+            raise ValueError("LITERAL_BOOL_SEPARATE_CONFIRMATION_REQUIRED")
+        if type(self.slots) is not tuple or not self.slots:
+            raise ValueError("NONEMPTY_SLOTS_TUPLE_REQUIRED")
+        for s in self.slots:
+            if not isinstance(s, DirectionSlotObservation):
+                raise ValueError("SLOT_MUST_BE_DIRECTION_SLOT_OBSERVATION")
 
 
 @dataclass(frozen=True)
@@ -168,36 +252,40 @@ class SteeringEvaluationReport:
 
 def exact_ville_eprocess(hits: tuple[int, ...], *, eps: Fraction = Fraction(1, 4)) -> Fraction:
     """Exact rational Ville e-process under H0: P(hit=1 | F_{t-1}) <= 1/2."""
+    if not isinstance(eps, Fraction) or not (Fraction(0, 1) < eps < Fraction(1, 1)):
+        raise ValueError("VILLE_EPS_MUST_BE_FRACTION_IN_OPEN_0_1")
     w = Fraction(1, 1)
     for h in hits:
         w *= (Fraction(1, 1) + eps) if h == 1 else (Fraction(1, 1) - eps)
     return w
 
 
-def _fpf_derangement_one_sided_p(
-    aligned_vals: list[int],
-    null_vals: list[int],
+def _paired_nonidentity_sign_flip_p(
+    deltas: list[int],
     *,
     n_perms: int = 1000,
     seed: int = 20261230,
 ) -> tuple[Fraction, int]:
-    """1,000x fixed-point-free label derangement on pooled aligned vs null split readings."""
-    if len(aligned_vals) != len(null_vals) or len(aligned_vals) < 5:
-        raise ValueError("FPF_STEERING_REQUIRES_AT_LEAST_5_PAIRED_SPLITS")
-    pooled = list(aligned_vals) + list(null_vals)
-    m = len(aligned_vals)
-    obs = mean(aligned_vals) - mean(null_vals)
+    """Paired-unit sign-flip randomization preserving exact within-unit pairing.
+
+    Under H0 (exchangeable aligned vs null labels within each independent split unit),
+    every non-identity draw flips at least one unit's sign (1,000 draws over 2^K - 1
+    non-identity matched-pair assignments; requires K >= 10 -> >= 1,023 distinct draws).
+    """
+    k = len(deltas)
+    if k < MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL:
+        raise ValueError(
+            f"PAIRED_SIGN_FLIP_REQUIRES_K_GE_{MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL}:{k}"
+        )
+    obs = mean(deltas)
     rng = random.Random(seed)
-    n = len(pooled)
-    idx = list(range(n))
     n_ge = 0
     for _ in range(n_perms):
         while True:
-            rng.shuffle(idx)
-            if all(idx[i] != i for i in range(n)):
+            signs = [1 if rng.getrandbits(1) else -1 for _ in range(k)]
+            if any(s == -1 for s in signs):
                 break
-        perm = [pooled[j] for j in idx]
-        stat = mean(perm[:m]) - mean(perm[m:])
+        stat = mean(s * d for s, d in zip(signs, deltas))
         if stat >= obs - 1e-12:
             n_ge += 1
     return Fraction(n_ge + 1, n_perms + 1), n_ge
@@ -217,32 +305,56 @@ def evaluate_prospective_steering(
     platos_compass_module: Any | None = None,
 ) -> dict[str, Any]:
     """Evaluate matched 4-direction steering across 1-step & longer horizons with strict S=0 gates."""
-    if not panels:
+    if not isinstance(panels, list) or not panels:
         raise ValueError("AT_LEAST_ONE_HORIZON_PANEL_REQUIRED")
-    if n_perms < 1000:
+    for p in panels:
+        if not isinstance(p, SteeringHorizonPanel):
+            raise ValueError("PANEL_MUST_BE_STEERING_HORIZON_PANEL")
+    if type(n_perms) is not int or n_perms < 1000:
         raise ValueError("N_PERMS_MUST_BE_AT_LEAST_1000")
+    if type(seed) is not int:
+        raise ValueError("INT_SEED_REQUIRED")
+    if type(attempt_cost) is not int or attempt_cost <= 0:
+        raise ValueError("POSITIVE_INT_ATTEMPT_COST_REQUIRED")
     if type(margin_bp) is not int or margin_bp < 0:
         raise ValueError("NONNEGATIVE_INT_MARGIN_BP_REQUIRED")
-
-    if budget_ledger is not None:
-        aid = attempt_id or f"steer-{panels[0].scope}-h{len(panels)}"
-        if not budget_ledger.reserve(aid, attempt_cost, authorized=True):
-            raise ValueError(f"EXPLORATION_BUDGET_CAP_EXCEEDED_OR_DUP:{aid}")
+    if not isinstance(alpha, Fraction) or not (Fraction(0, 1) < alpha < Fraction(1, 1)):
+        raise ValueError("ALPHA_MUST_BE_FRACTION_IN_OPEN_0_1")
+    if not isinstance(ville_threshold, Fraction) or ville_threshold <= Fraction(1, 1):
+        raise ValueError("VILLE_THRESHOLD_MUST_BE_FRACTION_GT_1")
 
     ordered_panels = sorted(panels, key=lambda p: p.horizon)
+    root_scope = ordered_panels[0].scope
+    root_donor = ordered_panels[0].donor_model
+    root_recipient = ordered_panels[0].recipient_model
     horizons = [p.horizon for p in ordered_panels]
     if len(set(horizons)) != len(horizons):
         raise ValueError("DUPLICATE_HORIZON_IN_PANELS")
+    for p in ordered_panels[1:]:
+        if (p.scope, p.donor_model, p.recipient_model) != (root_scope, root_donor, root_recipient):
+            raise ValueError(
+                f"CROSS_HORIZON_SCOPE_OR_MODEL_MISMATCH:{(p.scope, p.donor_model, p.recipient_model)}"
+            )
+
+    aid = attempt_id or f"steer-{root_scope}-h{'_'.join(map(str, horizons))}"
+    if budget_ledger is not None:
+        if not budget_ledger.reserve(root_scope, aid, attempt_cost, authorized=True):
+            raise ValueError(f"EXPLORATION_BUDGET_REJECTED:{root_scope}:{aid}")
 
     horizon_results: dict[int, dict[str, Any]] = {}
     shared_sensor_warnings: list[str] = []
     opportunity_gaps: list[str] = []
     cleared_horizons: list[int] = []
+    empirically_failed_complete_horizons: list[int] = []
+    incomplete_or_unconfirmed_horizons: list[int] = []
     all_p_raw: list[Fraction] = []
 
-    for h_idx, panel in enumerate(ordered_panels):
+    global_receipts_seen: set[str] = set()
+    global_split_ids_ref: tuple[str, ...] | None = None
+    global_norm_ref: str | None = None
+
+    for panel in ordered_panels:
         by_dir: dict[str, DirectionSlotObservation] = {}
-        receipts_seen: set[str] = set()
         sources_seen: dict[str, list[str]] = {}
         slot_errors: list[str] = []
 
@@ -252,11 +364,31 @@ def evaluate_prospective_steering(
             if s.direction in by_dir:
                 slot_errors.append(f"CONFLICT_DUPLICATE_DIRECTION:{s.direction}")
                 continue
-            if s.receipt_id in receipts_seen:
-                slot_errors.append(f"DUPLICATE_RECEIPT:{s.receipt_id}")
-            receipts_seen.add(s.receipt_id)
+            if s.receipt_id in global_receipts_seen:
+                slot_errors.append(f"DUPLICATE_OR_CROSS_HORIZON_RECEIPT:{s.receipt_id}")
+            global_receipts_seen.add(s.receipt_id)
             sources_seen.setdefault(s.sensor_source_id, []).append(s.direction)
             by_dir[s.direction] = s
+
+            # Enforce identical matched split denominator & split IDs across all slots & horizons
+            if global_split_ids_ref is None:
+                global_split_ids_ref = s.split_ids
+            elif s.split_ids != global_split_ids_ref:
+                slot_errors.append(f"SPLIT_COHORT_MISMATCH:{s.direction}")
+
+            # Enforce single consistent train-only normalization method across slots & horizons
+            if global_norm_ref is None:
+                global_norm_ref = s.norm_method
+            elif s.norm_method != global_norm_ref:
+                slot_errors.append(f"MIXED_NORM_METHOD:{s.direction}:{s.norm_method}!={global_norm_ref}")
+
+            # Bind Ville hit bits strictly to measured split deltas ((aligned - null) > margin_bp)
+            expected_hits = tuple(
+                1 if (a - b) > margin_bp else 0
+                for a, b in zip(s.split_margins_bp, s.null_baseline_bp)
+            )
+            if s.ville_hit_bits != expected_hits:
+                slot_errors.append(f"VILLE_HITS_UNBOUND_TO_EVIDENCE:{s.direction}")
 
         missing = [d for d in VALID_DIRECTIONS if d not in by_dir]
         if len(missing) == 1:
@@ -275,39 +407,45 @@ def evaluate_prospective_steering(
                 )
 
         distinct_sources = len(sources_seen)
+        enough_splits = (
+            global_split_ids_ref is not None
+            and len(global_split_ids_ref) >= MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL
+        )
         controls_complete = (
             len(missing) == 0
             and len(slot_errors) == 0
             and distinct_sources == 4
+            and enough_splits
         )
 
-        # Verify train-only recipient normalization & matched controls on every slot
-        norm_ok = True
-        matched_ok = True
+        norm_violation = False
+        matched_violation = False
         slot_summaries: dict[str, Any] = {}
         for d in VALID_DIRECTIONS:
             if d not in by_dir:
                 slot_summaries[d] = {"status": "MISSING"}
-                norm_ok = False
-                matched_ok = False
                 continue
             s = by_dir[d]
             slot_norm_ok = (
                 s.train_only_norm_verified
                 and s.norm_method in ALLOWED_TRAIN_ONLY_NORMS
+                and s.norm_method == global_norm_ref
             )
             if not slot_norm_ok:
-                norm_ok = False
+                norm_violation = True
             if not s.matched_control_verified:
-                matched_ok = False
+                matched_violation = True
             deltas = [a - b for a, b in zip(s.split_margins_bp, s.null_baseline_bp)]
             ville_w = exact_ville_eprocess(s.ville_hit_bits)
-            p_raw, n_ge = _fpf_derangement_one_sided_p(
-                list(s.split_margins_bp),
-                list(s.null_baseline_bp),
-                n_perms=n_perms,
-                seed=seed + 100 * panel.horizon + VALID_DIRECTIONS.index(d),
-            )
+            if len(deltas) >= MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL:
+                p_raw, n_ge = _paired_nonidentity_sign_flip_p(
+                    deltas,
+                    n_perms=n_perms,
+                    seed=seed + 100 * panel.horizon + VALID_DIRECTIONS.index(d),
+                )
+                p_str = f"{p_raw.numerator}/{p_raw.denominator}"
+            else:
+                p_raw, n_ge, p_str = None, None, None
             slot_summaries[d] = {
                 "status": "MEASURED",
                 "norm_method": s.norm_method,
@@ -318,14 +456,16 @@ def evaluate_prospective_steering(
                 "min_delta_bp": min(deltas),
                 "ville_mt_float": round(float(ville_w), 4),
                 "ville_ge_threshold": ville_w >= ville_threshold,
-                "fpf_p_raw": f"{p_raw.numerator}/{p_raw.denominator}",
-                "fpf_n_ge": n_ge,
+                "paired_sign_flip_p_raw": p_str,
+                "paired_sign_flip_n_ge": n_ge,
                 "clears_margin": min(deltas) > margin_bp and mean(deltas) > margin_bp,
             }
-            if d in ("A->B", "B->A"):
+            if d in ("A->B", "B->A") and p_raw is not None:
                 all_p_raw.append(p_raw)
 
-        # Diagonal self-probe dominance check + cross-direction clearance
+        norm_ok = (len(missing) == 0) and not norm_violation
+        matched_ok = (len(missing) == 0) and not matched_violation
+
         cross_clears = False
         diag_healthy = False
         compass_check = None
@@ -335,9 +475,8 @@ def evaluate_prospective_steering(
             s_ab = slot_summaries["A->B"]
             s_ba = slot_summaries["B->A"]
             diag_healthy = s_aa["clears_margin"] and s_bb["clears_margin"]
-            # Require at least BOTH cross directions or targeted obstructed recipient to clear Ville & FPF
-            p_ab = Fraction(*map(int, s_ab["fpf_p_raw"].split("/")))
-            p_ba = Fraction(*map(int, s_ba["fpf_p_raw"].split("/")))
+            p_ab = Fraction(*map(int, s_ab["paired_sign_flip_p_raw"].split("/")))
+            p_ba = Fraction(*map(int, s_ba["paired_sign_flip_p_raw"].split("/")))
             bonf_alpha = alpha / (2 * len(ordered_panels))
             cross_clears = (
                 diag_healthy
@@ -348,13 +487,9 @@ def evaluate_prospective_steering(
                 and p_ab <= bonf_alpha
                 and p_ba <= bonf_alpha
             )
-            # Optional Plato's Compass 2D abstention check: without curvature bound -> secants_only!
-            aa_lo = min(by_dir["A->A"].split_margins_bp)
-            aa_hi = max(by_dir["A->A"].split_margins_bp)
-            ab_lo = min(by_dir["A->B"].split_margins_bp)
-            ab_hi = max(by_dir["A->B"].split_margins_bp)
-            ba_lo = min(by_dir["B->A"].split_margins_bp)
-            ba_hi = max(by_dir["B->A"].split_margins_bp)
+            aa_lo, aa_hi = min(by_dir["A->A"].split_margins_bp), max(by_dir["A->A"].split_margins_bp)
+            ab_lo, ab_hi = min(by_dir["A->B"].split_margins_bp), max(by_dir["A->B"].split_margins_bp)
+            ba_lo, ba_hi = min(by_dir["B->A"].split_margins_bp), max(by_dir["B->A"].split_margins_bp)
             compass_check = compass_steering_abstention_probe(
                 scope=f"{panel.scope}_h{panel.horizon}",
                 raw_center_bp=(aa_lo, aa_hi),
@@ -366,60 +501,81 @@ def evaluate_prospective_steering(
                 platos_compass_module=platos_compass_module,
             )
 
-        horizon_pass = (
+        panel_valid_for_adjudication = (
             controls_complete
             and norm_ok
             and matched_ok
-            and cross_clears
             and panel.prospective_blind
             and panel.separate_confirmation
         )
+        horizon_pass = panel_valid_for_adjudication and cross_clears
         if horizon_pass:
             cleared_horizons.append(panel.horizon)
+        elif panel_valid_for_adjudication and not cross_clears:
+            empirically_failed_complete_horizons.append(panel.horizon)
+        else:
+            incomplete_or_unconfirmed_horizons.append(panel.horizon)
 
         horizon_results[panel.horizon] = {
             "horizon": panel.horizon,
             "controls_complete": controls_complete,
             "distinct_sensor_sources": distinct_sources,
             "norm_ok": norm_ok,
+            "norm_violation": norm_violation,
             "matched_ok": matched_ok,
+            "matched_violation": matched_violation,
             "diag_self_probes_healthy": diag_healthy,
             "cross_directions_clear": cross_clears,
             "prospective_blind": panel.prospective_blind,
             "separate_confirmation": panel.separate_confirmation,
+            "panel_valid_for_adjudication": panel_valid_for_adjudication,
             "horizon_cleared": horizon_pass,
             "slot_errors": slot_errors,
             "slots": slot_summaries,
             "compass_local_abstention": compass_check,
         }
 
-    # Horizon cliff detection: H=1 clears while some H >= 2 fails (or vice versa)
-    h1_cleared = 1 in cleared_horizons
-    longer_horizons = [h for h in horizons if h >= 2]
-    longer_failed = any(h not in cleared_horizons for h in longer_horizons)
-    horizon_cliff_detected = h1_cleared and bool(longer_horizons) and longer_failed
+    # Empirical multi-step cliff requires monotone low-horizon clear AND higher-horizon
+    # FULLY VALIDATED empirical failure, with ZERO incomplete/unconfirmed horizons masking it!
+    horizon_cliff_detected = (
+        bool(cleared_horizons)
+        and bool(empirically_failed_complete_horizons)
+        and max(cleared_horizons) < min(empirically_failed_complete_horizons)
+        and len(incomplete_or_unconfirmed_horizons) == 0
+    )
 
-    if not cleared_horizons:
-        if any(not hr["controls_complete"] for hr in horizon_results.values()):
-            verdict = "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS"
-        elif any(not hr["norm_ok"] for hr in horizon_results.values()):
+    if incomplete_or_unconfirmed_horizons:
+        if any(hr["norm_violation"] for hr in horizon_results.values()):
             verdict = "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT"
         elif any(
-            not (hr["prospective_blind"] and hr["separate_confirmation"])
+            not hr["controls_complete"] or hr["matched_violation"]
             for hr in horizon_results.values()
         ):
-            verdict = "WITHHELD_NOT_PROSPECTIVE_BLIND_CONFIRMED"
+            verdict = "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS"
         else:
-            verdict = "KILLED_PROSPECTIVE_STEERING_NULL"
+            verdict = "WITHHELD_INCOMPLETE_OR_UNCONFIRMED_HORIZON"
+    elif not cleared_horizons:
+        verdict = "KILLED_PROSPECTIVE_STEERING_NULL"
     elif horizon_cliff_detected:
-        verdict = "SURVIVED_1STEP_WITH_MULTISTEP_CLIFF"
+        if cleared_horizons == [1]:
+            verdict = "SURVIVED_1STEP_WITH_MULTISTEP_CLIFF"
+        else:
+            verdict = "SURVIVED_LOW_HORIZON_WITH_HIGH_HORIZON_CLIFF"
+    elif empirically_failed_complete_horizons:
+        verdict = "KILLED_NONMONOTONE_HORIZON_RESPONSE"
     else:
         verdict = "SURVIVED_PROSPECTIVE_STEERING"
+
+    is_negative = not verdict.startswith("SURVIVED_")
+    if budget_ledger is not None:
+        budget_ledger.record_outcome(root_scope, aid, verdict, is_negative=is_negative)
 
     max_cleared_h = max(cleared_horizons) if cleared_horizons else 0
     return {
         "schema": "pc_xarch_prospective_steering_report.v1",
-        "scope": ordered_panels[0].scope,
+        "scope": root_scope,
+        "donor_model": root_donor,
+        "recipient_model": root_recipient,
         "verdict": verdict,
         "horizon_results": horizon_results,
         "horizon_cliff_detected": horizon_cliff_detected,
@@ -427,7 +583,11 @@ def evaluate_prospective_steering(
         "shared_sensor_warnings": shared_sensor_warnings,
         "opportunity_gaps": opportunity_gaps,
         "confidence": {
+            "exchangeability_model": "PAIRED_UNIT_SIGN_FLIP_NONIDENTITY",
+            "min_independent_splits_required": MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL,
             "cleared_horizons": cleared_horizons,
+            "empirically_failed_complete_horizons": empirically_failed_complete_horizons,
+            "incomplete_or_unconfirmed_horizons": incomplete_or_unconfirmed_horizons,
             "tested_horizons": horizons,
             "alpha_exact": f"{alpha.numerator}/{alpha.denominator}",
             "n_perms": n_perms,
@@ -457,15 +617,10 @@ def evaluate_prospective_steering(
     }
 
 
-def run_steering_synthetic_selftest(
-    *, platos_compass_module: Any | None = None
-) -> dict[str, Any]:
-    """Clean-room synthetic PASS & KILL self-test suite (zero real-model claim!)."""
-    ledger = ExplorationBudgetLedger(
-        scope="pdk_dark_07_synthetic_selftest",
-        compute_cap=10,
-        capability_question="Verify 4-direction train-only recipient norm & H=1 vs H=4 cliff gate.",
-    )
+def build_synthetic_steering_panels() -> tuple[SteeringHorizonPanel, SteeringHorizonPanel]:
+    """Build deterministic clean-room 16-split synthetic H=1 (pass) & H=4 (empirical cliff) panels."""
+    sids = tuple(f"split_{i:02d}" for i in range(16))
+    jit = tuple(((i % 5) - 2) * 30 for i in range(16))
 
     def _slot(
         direction: str,
@@ -474,10 +629,13 @@ def run_steering_synthetic_selftest(
         src: str,
         norm: str,
         train_only: bool,
-        aligned: tuple[int, ...],
-        null: tuple[int, ...],
-        hits: tuple[int, ...],
+        base_a: int,
+        base_n: int,
+        margin_bp: int = 200,
     ) -> DirectionSlotObservation:
+        a = tuple(base_a + j for j in jit)
+        n = tuple(base_n - j // 2 for j in jit)
+        hits = tuple(1 if (x - y) > margin_bp else 0 for x, y in zip(a, n))
         return DirectionSlotObservation(
             direction=direction,
             horizon=horizon,
@@ -486,14 +644,12 @@ def run_steering_synthetic_selftest(
             norm_method=norm,
             train_only_norm_verified=train_only,
             matched_control_verified=True,
-            split_margins_bp=aligned,
-            null_baseline_bp=null,
+            split_ids=sids,
+            split_margins_bp=a,
+            null_baseline_bp=n,
             ville_hit_bits=hits,
         )
 
-    # 1. Synthetic H=1 PASS + H=4 compositional cliff -> SURVIVED_1STEP_WITH_MULTISTEP_CLIFF
-    hits_pass = (1,) * 16
-    hits_cliff = (1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
     p_h1 = SteeringHorizonPanel(
         scope="pdk_dark_07_synth",
         horizon=1,
@@ -502,10 +658,10 @@ def run_steering_synthetic_selftest(
         prospective_blind=True,
         separate_confirmation=True,
         slots=(
-            _slot("A->A", 1, "r1_aa", "s_aa", "rms_norm", True, (9200, 9100, 9300, 9150, 9250), (5000, 5100, 4950, 5050, 5000), hits_pass),
-            _slot("B->B", 1, "r1_bb", "s_bb", "rms_norm", True, (9000, 8950, 9100, 9050, 8900), (5050, 4950, 5000, 5100, 5000), hits_pass),
-            _slot("A->B", 1, "r1_ab", "s_ab", "rms_norm", True, (8400, 8350, 8500, 8450, 8300), (5100, 5000, 4900, 5050, 5000), hits_pass),
-            _slot("B->A", 1, "r1_ba", "s_ba", "rms_norm", True, (8600, 8550, 8700, 8650, 8500), (5000, 5050, 4950, 5100, 5000), hits_pass),
+            _slot("A->A", 1, "r1_aa", "s1_aa", "rms_norm", True, 9200, 5000),
+            _slot("B->B", 1, "r1_bb", "s1_bb", "rms_norm", True, 9000, 5000),
+            _slot("A->B", 1, "r1_ab", "s1_ab", "rms_norm", True, 8400, 5000),
+            _slot("B->A", 1, "r1_ba", "s1_ba", "rms_norm", True, 8600, 5000),
         ),
     )
     p_h4 = SteeringHorizonPanel(
@@ -516,12 +672,27 @@ def run_steering_synthetic_selftest(
         prospective_blind=True,
         separate_confirmation=True,
         slots=(
-            _slot("A->A", 4, "r4_aa", "s4_aa", "rms_norm", True, (8800, 8700, 8900, 8750, 8850), (5000, 5100, 4950, 5050, 5000), hits_pass),
-            _slot("B->B", 4, "r4_bb", "s4_bb", "rms_norm", True, (8600, 8550, 8700, 8650, 8500), (5050, 4950, 5000, 5100, 5000), hits_pass),
-            _slot("A->B", 4, "r4_ab", "s4_ab", "rms_norm", True, (3400, 3200, 3500, 3100, 3300), (5000, 5100, 4950, 5050, 5000), hits_cliff),
-            _slot("B->A", 4, "r4_ba", "s4_ba", "rms_norm", True, (3600, 3500, 3400, 3300, 3500), (5000, 5050, 4950, 5100, 5000), hits_cliff),
+            _slot("A->A", 4, "r4_aa", "s4_aa", "rms_norm", True, 8800, 5000),
+            _slot("B->B", 4, "r4_bb", "s4_bb", "rms_norm", True, 8600, 5000),
+            _slot("A->B", 4, "r4_ab", "s4_ab", "rms_norm", True, 3300, 5000),
+            _slot("B->A", 4, "r4_ba", "s4_ba", "rms_norm", True, 3500, 5000),
         ),
     )
+    return p_h1, p_h4
+
+
+def run_steering_synthetic_selftest(
+    *, platos_compass_module: Any | None = None
+) -> dict[str, Any]:
+    """Clean-room synthetic PASS & KILL self-test suite (zero real-model claim!)."""
+    ledger = ExplorationBudgetLedger(
+        scope="pdk_dark_07_synth",
+        compute_cap=10,
+        capability_question="Verify 4-direction train-only recipient norm & H=1 vs H=4 cliff gate.",
+    )
+    p_h1, p_h4 = build_synthetic_steering_panels()
+
+    # 1. Synthetic H=1 PASS + complete blind H=4 empirical failure -> SURVIVED_1STEP_WITH_MULTISTEP_CLIFF
     res_cliff = evaluate_prospective_steering(
         [p_h1, p_h4],
         budget_ledger=ledger,
@@ -534,25 +705,62 @@ def run_steering_synthetic_selftest(
     assert res_cliff["max_cleared_horizon"] == 1
     assert res_cliff["horizon_results"][1]["compass_local_abstention"]["heading_withheld"] is True
 
-    # 2. KILL: raw unnormalized recipient MUST fail
+    # 2. KILL: raw unnormalized recipient MUST fail (and retain negative outcome in ledger!)
+    raw_slot = DirectionSlotObservation(
+        direction="A->B",
+        horizon=1,
+        receipt_id="rraw_ab",
+        sensor_source_id="s1_ab",
+        norm_method="raw",
+        train_only_norm_verified=False,
+        matched_control_verified=True,
+        split_ids=p_h1.slots[2].split_ids,
+        split_margins_bp=p_h1.slots[2].split_margins_bp,
+        null_baseline_bp=p_h1.slots[2].null_baseline_bp,
+        ville_hit_bits=p_h1.slots[2].ville_hit_bits,
+    )
     p_raw = SteeringHorizonPanel(
-        scope="pdk_raw_kill",
+        scope="pdk_dark_07_synth",
         horizon=1,
         donor_model="SynthDonorA",
         recipient_model="SynthRecipB",
         prospective_blind=True,
         separate_confirmation=True,
-        slots=(
-            p_h1.slots[0],
-            p_h1.slots[1],
-            _slot("A->B", 1, "rraw_ab", "s_ab", "raw", False, (8400, 8350, 8500, 8450, 8300), (5100, 5000, 4900, 5050, 5000), hits_pass),
-            p_h1.slots[3],
-        ),
+        slots=(p_h1.slots[0], p_h1.slots[1], raw_slot, p_h1.slots[3]),
     )
-    res_raw = evaluate_prospective_steering([p_raw])
+    res_raw = evaluate_prospective_steering(
+        [p_raw], budget_ledger=ledger, attempt_id="synth_raw_kill", attempt_cost=1
+    )
     assert res_raw["verdict"] == "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT"
+    assert ledger.summary()["negative_outcomes_retained"] == 1
 
-    # 3. KILL: shared/duplicated sensor across A->B and B->A MUST block
+    # 3. BLOCK: shared/duplicated sensor across A->B and B->A MUST block
+    dup_ab = DirectionSlotObservation(
+        direction="A->B",
+        horizon=1,
+        receipt_id="rsh_ab",
+        sensor_source_id="DUP_SENSOR",
+        norm_method="rms_norm",
+        train_only_norm_verified=True,
+        matched_control_verified=True,
+        split_ids=p_h1.slots[2].split_ids,
+        split_margins_bp=p_h1.slots[2].split_margins_bp,
+        null_baseline_bp=p_h1.slots[2].null_baseline_bp,
+        ville_hit_bits=p_h1.slots[2].ville_hit_bits,
+    )
+    dup_ba = DirectionSlotObservation(
+        direction="B->A",
+        horizon=1,
+        receipt_id="rsh_ba",
+        sensor_source_id="DUP_SENSOR",
+        norm_method="rms_norm",
+        train_only_norm_verified=True,
+        matched_control_verified=True,
+        split_ids=p_h1.slots[3].split_ids,
+        split_margins_bp=p_h1.slots[3].split_margins_bp,
+        null_baseline_bp=p_h1.slots[3].null_baseline_bp,
+        ville_hit_bits=p_h1.slots[3].ville_hit_bits,
+    )
     p_shared = SteeringHorizonPanel(
         scope="pdk_shared_sensor",
         horizon=1,
@@ -560,35 +768,33 @@ def run_steering_synthetic_selftest(
         recipient_model="SynthRecipB",
         prospective_blind=True,
         separate_confirmation=True,
-        slots=(
-            p_h1.slots[0],
-            p_h1.slots[1],
-            _slot("A->B", 1, "rsh_ab", "DUP_SENSOR", "rms_norm", True, (8400, 8350, 8500, 8450, 8300), (5100, 5000, 4900, 5050, 5000), hits_pass),
-            _slot("B->A", 1, "rsh_ba", "DUP_SENSOR", "rms_norm", True, (8600, 8550, 8700, 8650, 8500), (5000, 5050, 4950, 5100, 5000), hits_pass),
-        ),
+        slots=(p_h1.slots[0], p_h1.slots[1], dup_ab, dup_ba),
     )
     res_shared = evaluate_prospective_steering([p_shared])
     assert res_shared["verdict"] == "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS"
     assert len(res_shared["shared_sensor_warnings"]) == 1
 
-    # 4. BLOCK: missing diagonal self-probe B->B flags single opportunity gap
-    p_gap = SteeringHorizonPanel(
-        scope="pdk_single_gap",
-        horizon=1,
+    # 4. BLOCK: H=1 PASS + H=4 missing B->A MUST NOT emit SURVIVED_1STEP_WITH_MULTISTEP_CLIFF!
+    p_h4_missing = SteeringHorizonPanel(
+        scope="pdk_dark_07_synth",
+        horizon=4,
         donor_model="SynthDonorA",
         recipient_model="SynthRecipB",
         prospective_blind=True,
         separate_confirmation=True,
-        slots=(p_h1.slots[0], p_h1.slots[2], p_h1.slots[3]),
+        slots=(p_h4.slots[0], p_h4.slots[1], p_h4.slots[2]),
     )
-    res_gap = evaluate_prospective_steering([p_gap])
+    res_gap = evaluate_prospective_steering([p_h1, p_h4_missing])
     assert res_gap["verdict"] == "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS"
-    assert res_gap["opportunity_gaps"] == ["H=1:SINGLE_MISSING_DIRECTION:B->B"]
+    assert res_gap["horizon_cliff_detected"] is False
+    assert res_gap["opportunity_gaps"] == ["H=4:SINGLE_MISSING_DIRECTION:B->A"]
 
-    # 5. Delayed reuse attribution without refunding spent compute
-    assert ledger.record_later_use("synth_h1_h4", "dec-later-01", independently_verified=True) is True
-    assert ledger.record_later_use("synth_h1_h4", "dec-later-02", independently_verified=False) is False
-    assert ledger.spent == 3 and ledger.summary()["verified_later_uses"] == 1
+    # 5. Delayed reuse attribution without refunding spent compute & rejecting cross-scope/unauthorized
+    assert ledger.reserve("WRONG_SCOPE", "a_bad", 1, authorized=True) is False
+    assert ledger.reserve("pdk_dark_07_synth", "a_str", 1, authorized="false") is False  # type: ignore[arg-type]
+    assert ledger.record_later_use("pdk_dark_07_synth", "synth_h1_h4", "dec-later-01", independently_verified=True) is True
+    assert ledger.record_later_use("pdk_dark_07_synth", "synth_h1_h4", "dec-later-02", independently_verified=False) is False
+    assert ledger.spent == 4 and ledger.summary()["verified_later_uses"] == 1
 
     return {
         "mode": "SYNTHETIC_FIXTURE_ONLY",

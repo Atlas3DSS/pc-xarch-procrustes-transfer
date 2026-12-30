@@ -309,7 +309,8 @@ class CompassOverlapReport:
 
     compass_schema: str
     compass_reference_commit: str
-    code_duplication_exists: bool
+    core_method_duplication_exists: bool
+    stdlib_compat_mirror_included: bool
     orthogonal_non_overlap: tuple[str, ...]
     genuine_overlaps_and_bridges: tuple[dict[str, str], ...]
     verified_counterexample_match: dict[str, Any]
@@ -361,7 +362,8 @@ def analyze_platos_compass_overlap(
     report = CompassOverlapReport(
         compass_schema=COMPASS_SCHEMA,
         compass_reference_commit=COMPASS_REFERENCE_COMMIT,
-        code_duplication_exists=False,
+        core_method_duplication_exists=False,
+        stdlib_compat_mirror_included=True,
         orthogonal_non_overlap=(
             "platos-compass operates on 2D local scalar-field finite differences (BatonPair/BatonReading); it does NOT compute high-dimensional orthogonal Procrustes maps Q=UV^T.",
             "platos-compass does NOT implement cross-architecture recipient normalization, diagonal self-probes (A->A, B->B), LOCO/15-subset LSO splits, 1000x FPF derangement FWER, or multi-step compositional unlock cliffs.",
@@ -409,7 +411,8 @@ def analyze_platos_compass_overlap(
         "schema": "pc_xarch_compass_overlap.v1",
         "compass_schema": report.compass_schema,
         "compass_reference_commit": report.compass_reference_commit,
-        "code_duplication_exists": report.code_duplication_exists,
+        "core_method_duplication_exists": report.core_method_duplication_exists,
+        "stdlib_compat_mirror_included": report.stdlib_compat_mirror_included,
         "orthogonal_non_overlap": list(report.orthogonal_non_overlap),
         "genuine_overlaps_and_bridges": list(report.genuine_overlaps_and_bridges),
         "verified_counterexample_match": report.verified_counterexample_match,

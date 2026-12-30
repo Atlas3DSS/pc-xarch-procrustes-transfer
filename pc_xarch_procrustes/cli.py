@@ -1,4 +1,4 @@
-"""Offline CLI for PC-XARCH-PROCRUSTES-TRANSFER audit, Compass overlap, and prospective self-tests."""
+"""Offline CLI for PC-XARCH-PROCRUSTES-TRANSFER audit, Compass overlap, HTML gen, and self-tests."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 from .compass_bridge import analyze_platos_compass_overlap
-from .corridor import DEFAULT_DATA_PATH, audit_xarch_corridor
+from .corridor import audit_xarch_corridor, render_offline_html
 from .diphthong_protocol import run_diphthong_synthetic_selftest
 from .prospective_steering import run_steering_synthetic_selftest
 
@@ -36,10 +36,16 @@ def main(argv: list[str] | None = None) -> int:
         help="Run clean-room synthetic PASS/KILL self-tests for PDK-DARK-07 steering & Diphthong M>=16.",
     )
     ap.add_argument(
+        "--render-html",
+        type=Path,
+        default=None,
+        help="Deterministically write offline index.html from the packaged dataset to this path.",
+    )
+    ap.add_argument(
         "--data",
         type=Path,
-        default=DEFAULT_DATA_PATH,
-        help="Path to public w10_11m_v2_6arch_30pairs.json.",
+        default=None,
+        help="Optional override path to public w10_11m_v2_6arch_30pairs.json (defaults to packaged data).",
     )
     ap.add_argument(
         "--json",
@@ -47,6 +53,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Print full JSON report instead of concise summary.",
     )
     args = ap.parse_args(argv)
+    if args.render_html is not None:
+        args.render_html.write_text(render_offline_html(args.data), encoding="utf-8")
+        print(f"RENDERED_HTML: {args.render_html}")
+        return 0
+
     if not (args.audit_corridor or args.compass_overlap or args.self_test_prospective):
         args.audit_corridor = True
         args.compass_overlap = True
@@ -81,7 +92,8 @@ def main(argv: list[str] | None = None) -> int:
             co = out["compass_overlap"]
             vm = co["verified_counterexample_match"]
             print(
-                f"PLATOS_COMPASS_OVERLAP: duplication={co['code_duplication_exists']} "
+                f"PLATOS_COMPASS_OVERLAP: core_method_duplication={co['core_method_duplication_exists']} "
+                f"stdlib_compat_mirror={co['stdlib_compat_mirror_included']} "
                 f"| bridges={len(co['genuine_overlaps_and_bridges'])} "
                 f"| unbounded={vm['unbounded_reason']} curved={vm['curved_M4000_reason']} "
                 f"| missing_mid={vm['diphthong_missing_mid_reason']}"
