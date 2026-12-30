@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import replace
 from fractions import Fraction
 import importlib.util
@@ -10,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,11 +20,13 @@ if str(ROOT) not in sys.path:
 
 from pc_xarch_procrustes import (
     DATA_SHA256_EXPECTED,
+    PROSPECTIVE_ADDENDUM_SHA256_EXPECTED,
     DiphthongTrial,
     DirectionSlotObservation,
     ExplorationBudgetLedger,
     SteeringHorizonPanel,
     analyze_platos_compass_overlap,
+    audit_prospective_v1_v2_addendum,
     audit_xarch_corridor,
     build_synthetic_diphthong_cohort,
     build_synthetic_steering_panels,
@@ -30,6 +34,7 @@ from pc_xarch_procrustes import (
     compass_steering_abstention_probe,
     evaluate_prospective_diphthong,
     evaluate_prospective_steering,
+    load_pdk_dark_07_addendum,
     load_w10_11m_v2_dataset,
     render_offline_html,
     run_diphthong_synthetic_selftest,
@@ -417,9 +422,16 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
         self.assertEqual(r_8cl["verdict"], "BLOCKED_SHARED_OR_DUPLICATED_SENSOR")
 
     def test_06_packaging_data_location_cli_and_zero_leaks(self) -> None:
-        # Blocker 4 check: dataset lives inside package & pyproject declares package-data
+        # Blocker 4 check: datasets live inside package & pyproject declares package-data
         pkg_data = ROOT / "pc_xarch_procrustes" / "data" / "w10_11m_v2_6arch_30pairs.json"
+        pkg_add = (
+            ROOT
+            / "pc_xarch_procrustes"
+            / "data"
+            / "pdk_dark_07_prospective_v1_v2_aggregate.json"
+        )
         self.assertTrue(pkg_data.is_file())
+        self.assertTrue(pkg_add.is_file())
         self.assertFalse((ROOT / "data").exists(), "stale top-level data/ dir must not exist")
         pyproject_txt = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn('pc_xarch_procrustes = ["data/*.json"]', pyproject_txt)
@@ -433,6 +445,12 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
         )
         self.assertIn("PC-XARCH-PROCRUSTES-TRANSFER: T=21 F=7 U=2", proc.stdout)
         self.assertIn("PLATOS_COMPASS_OVERLAP: core_method_duplication=False stdlib_compat_mirror=True", proc.stdout)
+        self.assertIn(
+            "PDK_DARK_07_V1_V2_ADDENDUM: v1=0/8_nogo | v2_rep=4/8(H1=4/8,H4=8/8) "
+            "v2_inj=0/8(H1=0/8,H4=5/8) | diag_H1=rep7/8,inj5/8 | worst_surv=+416bp "
+            "mean_H1=0.7700 mean_H4=0.4251 | general_steering=False",
+            proc.stdout,
+        )
         self.assertIn("PROSPECTIVE_SYNTHETIC_SELFTEST", proc.stdout)
 
         forbidden = (
@@ -440,13 +458,159 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             "/mn" + "t/",
             "cantorian_" + "gym",
             "keys_" + "gym",
+            "paired_" + "observer",
+            "private_" + "gym",
+            "airlock_" + "snapshots",
+            "switch" + "board",
+            "dev" + "box",
+            "monkey" + "pc",
+            "key" + "master",
+            "key" + "maker",
         )
         for p in ROOT.rglob("*"):
             if not p.is_file() or ".git" in p.parts:
                 continue
-            txt = p.read_text(encoding="utf-8", errors="ignore")
+            txt = p.read_text(encoding="utf-8", errors="ignore").lower()
             for pat in forbidden:
                 self.assertNotIn(pat, txt, f"FORBIDDEN_TOKEN:{pat}:in:{p}")
+
+    def test_07_prospective_v1_v2_addendum_exact_recomputation_and_html_parity(self) -> None:
+        doc, sha = load_pdk_dark_07_addendum()
+        self.assertEqual(sha, PROSPECTIVE_ADDENDUM_SHA256_EXPECTED)
+        aud = audit_prospective_v1_v2_addendum()
+
+        # Epistemic & boundary flags
+        self.assertEqual(aud["prior_status"], "S=0_DEFAULT_CRAP")
+        self.assertFalse(aud["universal_claim"])
+        self.assertFalse(aud["certifies_zero_unknowns"])
+        self.assertFalse(aud["live_activation"])
+        self.assertTrue(aud["disabled_by_default"])
+        self.assertFalse(aud["general_steering_promotion"])
+        self.assertTrue(aud["v2_protocol_distinct_from_v1_0_7_dark_07"])
+        self.assertFalse(aud["raw_superiority_claimed"])
+        self.assertFalse(aud["blanket_diagonal_pass_claimed"])
+        self.assertFalse(aud["all_arm_realized_rank_equality_certified"])
+        self.assertFalse(aud["causal_intervention_tested"])
+        self.assertFalse(aud["sequential_multiturn_rollout_tested"])
+
+        # v1 scoped NO-GO full denominator
+        v1 = aud["v1_scoped_nogo"]
+        self.assertEqual(v1["normalized_confirmation_qualified"], "0/8")
+        self.assertEqual(v1["ledger_full_denominator"]["total_attempts"], 24)
+        self.assertEqual(v1["ledger_full_denominator"]["normalized_confirmation_kills"], 8)
+        self.assertEqual(v1["ledger_full_denominator"]["normalized_discovery_withheld"], 8)
+        self.assertEqual(v1["ledger_full_denominator"]["raw_control_excluded_by_design"], 8)
+
+        # v2 normalized panel clearance & full denominator
+        v2 = aud["v2_prospective_conditional"]
+        self.assertEqual(v2["survivors_count"], 4)
+        self.assertEqual(v2["worst_survivor_single_split_delta_bp"], 416)
+        self.assertAlmostEqual(v2["survivor_mean_h1_cross_aligned_acc"], 0.7700, places=4)
+        self.assertAlmostEqual(v2["survivor_mean_h4_cross_aligned_acc"], 0.4251, places=4)
+        self.assertEqual(v2["normalized_panel_summary"]["rep_midlayer"], {
+            "h1_cleared": 4, "h4_cleared": 8, "both_cleared": 4, "total_normalized_arms": 8,
+        })
+        self.assertEqual(v2["normalized_panel_summary"]["mid_all_tok_inj"], {
+            "h1_cleared": 0, "h4_cleared": 5, "both_cleared": 0, "total_normalized_arms": 8,
+        })
+        led2 = v2["ledger_full_denominator"]
+        self.assertEqual(led2["total_attempts"], 48)
+        self.assertEqual(led2["normalized_confirmation_survived"], 4)
+        self.assertEqual(led2["normalized_confirmation_killed_nonmonotone"], 9)
+        self.assertEqual(led2["normalized_confirmation_killed_null"], 3)
+        self.assertEqual(led2["normalized_discovery_withheld"], 16)
+        self.assertEqual(led2["raw_control_excluded_by_design"], 16)
+        self.assertEqual(v2["targeted_active_rank_aligned_all_24_normalized"], 303)
+
+        # Strict H1 diagonal floor counts & exact miss splits
+        df = v2["strict_diagonal_floor_by_unique_model_arm"]
+        self.assertEqual(df["rep_midlayer"]["normalized_h1"], "7/8")
+        self.assertEqual(df["rep_midlayer"]["normalized_h4"], "8/8")
+        self.assertEqual(df["rep_midlayer"]["including_raw_h1"], "10/12")
+        self.assertEqual(df["mid_all_tok_inj"]["normalized_h1"], "5/8")
+        self.assertEqual(df["mid_all_tok_inj"]["normalized_h4"], "8/8")
+        self.assertEqual(df["mid_all_tok_inj"]["including_raw_h1"], "7/12")
+
+        # Raw non-superiority witness
+        rw = v2["raw_non_superiority_witness"]
+        self.assertAlmostEqual(rw["raw_rep_h1_mean_delta_bp"], 3593.81, places=2)
+        self.assertAlmostEqual(rw["zscore_rep_h1_mean_delta_bp"], 3098.94, places=2)
+        self.assertGreater(rw["raw_rep_h1_mean_delta_bp"], rw["zscore_rep_h1_mean_delta_bp"])
+        self.assertAlmostEqual(rw["raw_inj_h1_mean_delta_bp"], 2773.50, places=2)
+
+        # Calibration arm separation
+        cal = aud["v2_calibration_diagnostic"]["models"]
+        self.assertEqual(cal["BGE-Small-v1.5"]["mid_1tok_neutral_inj_ro_h1_bp"], 7109)
+        self.assertEqual(cal["Qwen3.5-0.8B"]["mid_1tok_neutral_inj_ro_h1_bp"], 7109)
+        self.assertEqual(cal["Llama-3.2-3B"]["mid_1tok_neutral_inj_ro_h1_bp"], 6797)
+        self.assertEqual(cal["Qwen3.5-0.8B"]["mid_all_tok_neutral_inj_ro_h1_bp"], 7969)
+        self.assertEqual(cal["Llama-3.2-3B"]["mid_all_tok_neutral_inj_ro_h1_bp"], 7266)
+
+        # Cross-check ALL 24 V2_ARMS embedded in index.html against packaged JSON
+        html_txt = (ROOT / "index.html").read_text(encoding="utf-8")
+        m_v2 = re.search(r"const V2_ARMS=(\[[^\n]+\]);", html_txt)
+        self.assertIsNotNone(m_v2)
+        assert m_v2 is not None
+        html_v2 = json.loads(m_v2.group(1))
+        src_v2 = doc["v2_prospective_conditional"]["confirmation_arms"]
+        self.assertEqual(len(html_v2), 24)
+        for hr, sr in zip(html_v2, src_v2):
+            self.assertEqual(hr["t"], sr["track"])
+            self.assertEqual(hr["pid"], sr["pair_id"])
+            self.assertEqual(hr["n"], sr["norm_arm"])
+            self.assertEqual(hr["v"], sr["conf_verdict_bonf16"])
+            self.assertEqual(hr["c1"], sr["h1_cleared"])
+            self.assertEqual(hr["c4"], sr["h4_cleared"])
+            self.assertAlmostEqual(hr["h1ab"], sr["h1_AB_mean_delta_bp"], places=2)
+            self.assertAlmostEqual(hr["h1ba"], sr["h1_BA_mean_delta_bp"], places=2)
+            self.assertAlmostEqual(hr["h4ab"], sr["h4_AB_mean_delta_bp"], places=2)
+            self.assertAlmostEqual(hr["h4ba"], sr["h4_BA_mean_delta_bp"], places=2)
+
+        # Hostile mutations MUST all fail closed!
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            # 1) Tampered SHA with verify_sha256=True
+            mut_sha = copy.deepcopy(doc)
+            mut_sha["v2_prospective_conditional"]["scope"] += " TAMPERED"
+            p_sha = tdp / "mut_sha.json"
+            p_sha.write_text(json.dumps(mut_sha), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                audit_prospective_v1_v2_addendum(p_sha, verify_sha256=True)
+
+            # 2) Epistemic flag flipped (general_steering_promotion=True) even with verify_sha256=False
+            mut_flag = copy.deepcopy(doc)
+            mut_flag["general_steering_promotion"] = True
+            p_flag = tdp / "mut_flag.json"
+            p_flag.write_text(json.dumps(mut_flag), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                audit_prospective_v1_v2_addendum(p_flag, verify_sha256=False)
+
+            # 3) Tampered v2 ledger denominator
+            mut_led = copy.deepcopy(doc)
+            mut_led["v2_prospective_conditional"]["ledger_full_denominator"]["normalized_confirmation_survived"] = 5
+            p_led = tdp / "mut_led.json"
+            p_led.write_text(json.dumps(mut_led), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                audit_prospective_v1_v2_addendum(p_led, verify_sha256=False)
+
+            # 4) Tampered diagonal pass count (claiming blanket 8/8 while BGE miss exists)
+            mut_diag = copy.deepcopy(doc)
+            mut_diag["v2_prospective_conditional"]["strict_diagonal_floor_by_unique_model_arm"]["rep_midlayer"]["normalized_h1_pass"] = 8
+            p_diag = tdp / "mut_diag.json"
+            p_diag.write_text(json.dumps(mut_diag), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                audit_prospective_v1_v2_addendum(p_diag, verify_sha256=False)
+
+            # 5) Tampered survivor below 200 bp floor
+            mut_surv = copy.deepcopy(doc)
+            for arm in mut_surv["v2_prospective_conditional"]["confirmation_arms"]:
+                if arm["conf_verdict_bonf16"] == "SURVIVED_PROSPECTIVE_STEERING":
+                    arm["h1_BA_min_delta_bp"] = 150
+                    break
+            p_surv = tdp / "mut_surv.json"
+            p_surv.write_text(json.dumps(mut_surv), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                audit_prospective_v1_v2_addendum(p_surv, verify_sha256=False)
 
 
 if __name__ == "__main__":

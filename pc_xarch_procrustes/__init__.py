@@ -23,6 +23,11 @@ from .diphthong_protocol import (
     evaluate_prospective_diphthong,
     run_diphthong_synthetic_selftest,
 )
+from .prospective_addendum import (
+    PROSPECTIVE_ADDENDUM_SHA256_EXPECTED,
+    audit_prospective_v1_v2_addendum,
+    load_pdk_dark_07_addendum,
+)
 from .prospective_steering import (
     DirectionSlotObservation,
     ExplorationBudgetLedger,
@@ -35,8 +40,11 @@ from .prospective_steering import (
 
 __all__ = [
     "DATA_SHA256_EXPECTED",
+    "PROSPECTIVE_ADDENDUM_SHA256_EXPECTED",
     "audit_xarch_corridor",
+    "audit_prospective_v1_v2_addendum",
     "load_w10_11m_v2_dataset",
+    "load_pdk_dark_07_addendum",
     "render_offline_html",
     "CompassOverlapReport",
     "analyze_platos_compass_overlap",

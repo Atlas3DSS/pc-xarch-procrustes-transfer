@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>PC-XARCH-PROCRUSTES-TRANSFER | Corridor, Seams &amp; Compass Bridge</title>
+<title>PC-XARCH-PROCRUSTES-TRANSFER | Corridor, Seams, Compass Bridge &amp; v1/v2 Addendum</title>
 <style>
 *{box-sizing:border-box}
 body{margin:auto;max-width:1160px;padding:1.25rem 2rem 3rem;background:#f7f6ef;color:#142f35;font:15.5px/1.52 system-ui,sans-serif}
@@ -34,11 +34,11 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .hold{color:#ffcf85}.ok{color:#beefad}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}h1{font-size:2rem}}
 </style>
-<nav><div class="eyebrow">Atlas Research / Offline S=0 Diagnostic</div><a href="README.md">README &amp; caveats</a></nav>
+<nav><div class="eyebrow">Atlas Research / Offline S=0 Diagnostic (v0.1.3)</div><a href="README.md">README &amp; caveats</a></nav>
 <header>
   <div>
     <h1>PC-XARCH-PROCRUSTES-TRANSFER</h1>
-    <p>Generated deterministically from pinned <code>w10_11m_v2_6arch_30pairs.json</code> (<code>3048396a3e0f</code>). Sole conditional Cantorian survivor from <code>invisible-keys-v1.0.7</code> (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs): corridor <strong>T</strong> in Qwen recipients, recipient seam <strong>B</strong> on Llama-3-3B / BGE, and a <strong>30/30</strong> multi-step unlock cliff.</p>
+    <p>Generated deterministically from pinned <code>w10_11m_v2_6arch_30pairs.json</code> (<code>3048396a3e0f</code>) and <code>pdk_dark_07_prospective_v1_v2_aggregate.json</code> (<code>8d17a8fe60c8</code>). Retrospective sole conditional Cantorian survivor (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs) plus audited prospective live-silicon addendum (<code>v1</code> scoped NO-GO <code>0/8</code>; <code>v2</code> scoped <strong>[B]</strong> conditional representation transfer <code>4/8</code> <code>rep_midlayer</code>, <code>0/8</code> <code>mid_all_tok_inj</code>; no general steering promotion).</p>
   </div>
 </header>
 
@@ -55,7 +55,22 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
     </label>
   </div>
   <div id="matrixWrap" style="overflow-x:auto;margin-top:.75rem"></div>
-  <p class="small">Diagonal cells (<code>A-&gt;A</code>, <code>B-&gt;B</code>) were unmeasured in retrospective W10-11M-v2 and are mandatory in prospective <code>PDK-DARK-07</code>. <code>retrospective_replay=true</code>, <code>prospective_blind_confirmation=false</code>, <code>live_activation=false</code>.</p>
+  <p class="small">Diagonal cells (<code>A-&gt;A</code>, <code>B-&gt;B</code>) were unmeasured in retrospective W10-11M-v2 and are tested in prospective <code>PDK-DARK-07</code> below. <code>retrospective_replay=true</code>, <code>live_activation=false</code>.</p>
+</section>
+
+<section class="card" style="margin-top:1.1rem">
+  <div class="controls">
+    <div><div class="eyebrow">Prospective Live-Silicon Addendum (PDK-DARK-07 v1 &amp; v2 &mdash; Scoped [B] Conditional Representation Transfer Only)</div><h2>v2 Blind Confirmation Matrix (24 Arms: Bonf-16, alpha=1/320, 4,000 Paired Permutations)</h2></div>
+    <label>Track view:
+      <select id="v2TrackSel">
+        <option value="rep_midlayer">rep_midlayer (4/8 norm BOTH; H1 4/8, H4 8/8)</option>
+        <option value="mid_all_tok_inj">mid_all_tok_inj (0/8 norm BOTH; H1 0/8, H4 5/8)</option>
+        <option value="all">All 24 confirmation arms (incl. 8 raw excluded by design)</option>
+      </select>
+    </label>
+  </div>
+  <div id="v2Wrap" style="overflow-x:auto;margin-top:.75rem"></div>
+  <p class="small"><strong>Mandatory boundaries:</strong> (1) Strict <code>H1</code> diagonal floor per unique normalized model&times;arm is <code>rep_midlayer 7/8</code> (<code>BGE RMS conf_07=-208</code>), <code>mid_all_tok_inj 5/8</code> (<code>Qwen0.8 z conf_04=0</code>, <code>BGE z conf_08=-417/conf_10=0</code>, <code>Llama RMS conf_11=0</code>); <code>H4</code> both <code>8/8</code> (incl. raw <code>H1 10/12</code> &amp; <code>7/12</code>). (2) Gate tests vs strongest per-split null, not superiority over raw (raw ineligible by design; on <code>Qwen3.5-4B-&gt;Llama-3.2-3B</code> raw rep <code>H1 +3593.81 &gt; zscore +3098.94</code>). (3) Targeted active-rank control logged <code>303</code> aligned across 24 normalized arms; shuffled uses <code>min(r_active, r_s)</code> (no all-arm realized-rank cert). (4) <code>H4</code> is single-prompt four-label joint accuracy (not sequential rollout); <code>v2</code> is separate from <code>v1.0.7 DARK-07</code>; <code>v1</code> scoped NO-GO <code>0/8</code> (<code>24</code> attempts = <code>8</code> conf kills / <code>8</code> disc withheld / <code>8</code> raw excluded); <code>v2</code> ledger <code>48</code> = <code>4</code> survived / <code>9</code> nonmonotone / <code>3</code> null / <code>16</code> disc withheld / <code>16</code> raw excluded; <code>general_steering_promotion=false</code>.</p>
 </section>
 
 <div class="grid2">
@@ -87,11 +102,11 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
     <div class="eyebrow">Three-Axis Separation (No Immediate Market Payback Gate)</div>
     <h2>Confidence, Scarcity &amp; Unlock Potential</h2>
     <table>
-      <thead><tr><th>Axis</th><th>Retrospective Value</th><th>Status</th></tr></thead>
+      <thead><tr><th>Axis</th><th>Verified Evidence</th><th>Status</th></tr></thead>
       <tbody>
-        <tr><td><strong>Confidence</strong></td><td>F1 <code>1/1001</code>, Holm <code>1/91</code>, LOCO <code>4/6</code>, 15-sub LSO <code>6/6</code></td><td class="u-cell">Conditional</td></tr>
-        <tr><td><strong>Scarcity</strong></td><td><code>1/11</code> Cantorians, <code>0/6</code> Diphthongs, <code>2/6</code> target voids</td><td class="u-cell">Narrow</td></tr>
-        <tr><td><strong>Unlock Potential</strong></td><td>Zero-word cross-paradigm steering (<code>PDK-DARK-07</code>)</td><td class="u-cell">Unverified U</td></tr>
+        <tr><td><strong>Confidence</strong></td><td>Retro F1 <code>1/1001</code> (Holm <code>1/91</code>); v2 rep <code>4/8</code> BOTH (<code>p=1/4001 &lt; 1/1280</code>, <code>V=35.53</code>)</td><td class="u-cell">Conditional B</td></tr>
+        <tr><td><strong>Scarcity</strong></td><td><code>1/11</code> Cantorians, <code>0/6</code> Diphthongs; v1 <code>0/8</code>, v2 inj <code>0/8</code> BOTH</td><td class="u-cell">Narrow</td></tr>
+        <tr><td><strong>Unlock Potential</strong></td><td>v2 <code>rep_midlayer</code> conditional <code>4/8</code> (worst <code>+416 bp</code>); steering/diphthong unproven</td><td class="u-cell">Scoped B / U</td></tr>
       </tbody>
     </table>
     <div class="eyebrow" style="margin-top:1rem">Part B N_k* Anchor Budget Crossover (30 Pairs, Per-Pair Best Local)</div>
@@ -105,13 +120,23 @@ dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
         <tr><td>300</td><td>0.9447</td><td>0.9137</td><td class="t-cell">+0.0310</td></tr>
       </tbody>
     </table>
+    <div class="eyebrow" style="margin-top:1rem">v2 Calibration Diagnostic (Disjoint A-&gt;A Seeds, H1 bp &mdash; Arms Separated)</div>
+    <table>
+      <thead><tr><th>Model</th><th>1-Tok (native &rarr; inj)</th><th>All-Tok (native &rarr; inj)</th><th>Mid-Rep Dev</th></tr></thead>
+      <tbody>
+        <tr><td><strong>BGE-Small-v1.5</strong></td><td>5000 &rarr; 7109</td><td>5000 &rarr; 7109</td><td>7656</td></tr>
+        <tr><td><strong>Qwen3.5-0.8B</strong></td><td>5000 &rarr; 7109</td><td>5000 &rarr; 7969</td><td>8828</td></tr>
+        <tr><td><strong>Llama-3.2-3B</strong></td><td>5156 &rarr; 6797</td><td>5000 &rarr; 7266</td><td>8438</td></tr>
+      </tbody>
+    </table>
   </section>
 </div>
-<footer class="small">Offline single-file diagnostic generated directly from pinned JSON. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>.</footer>
+<footer class="small">Offline single-file diagnostic generated directly from pinned JSON. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>, <code>general_steering_promotion=false</code>.</footer>
 
 <script>
 const MODELS=["BGE-Small-v1.5","Llama-3-3B","Qwen2.5-7B","Qwen3-VL-4B","Qwen3.5-0.8B","Qwen3.5-4B"];
 const PAIRS={"BGE-Small-v1.5->Llama-3-3B":{"a":0.45,"m":-0.05,"u":0.0,"v":0.099},"BGE-Small-v1.5->Qwen2.5-7B":{"a":0.875,"m":0.275,"u":0.5,"v":585.001},"BGE-Small-v1.5->Qwen3-VL-4B":{"a":0.85,"m":0.25,"u":0.5,"v":351.001},"BGE-Small-v1.5->Qwen3.5-0.8B":{"a":0.925,"m":0.475,"u":0.7,"v":1625.003},"BGE-Small-v1.5->Qwen3.5-4B":{"a":0.825,"m":0.375,"u":0.5,"v":210.6},"Llama-3-3B->BGE-Small-v1.5":{"a":0.475,"m":-0.025,"u":0.0,"v":0.165},"Llama-3-3B->Qwen2.5-7B":{"a":0.775,"m":0.15,"u":0.1,"v":75.816},"Llama-3-3B->Qwen3-VL-4B":{"a":0.9,"m":0.425,"u":0.5,"v":975.002},"Llama-3-3B->Qwen3.5-0.8B":{"a":0.875,"m":0.375,"u":0.4,"v":585.001},"Llama-3-3B->Qwen3.5-4B":{"a":0.825,"m":0.175,"u":0.4,"v":210.6},"Qwen2.5-7B->BGE-Small-v1.5":{"a":0.625,"m":0.05,"u":0.0,"v":3.537},"Qwen2.5-7B->Llama-3-3B":{"a":0.425,"m":-0.125,"u":0.0,"v":0.059},"Qwen2.5-7B->Qwen3-VL-4B":{"a":0.875,"m":0.275,"u":0.4,"v":585.001},"Qwen2.5-7B->Qwen3.5-0.8B":{"a":0.875,"m":0.375,"u":0.6,"v":585.001},"Qwen2.5-7B->Qwen3.5-4B":{"a":0.85,"m":0.25,"u":0.6,"v":351.001},"Qwen3-VL-4B->BGE-Small-v1.5":{"a":0.525,"m":-0.025,"u":0.0,"v":0.458},"Qwen3-VL-4B->Llama-3-3B":{"a":0.4,"m":-0.1,"u":0.0,"v":0.036},"Qwen3-VL-4B->Qwen2.5-7B":{"a":0.75,"m":0.15,"u":0.2,"v":45.49},"Qwen3-VL-4B->Qwen3.5-0.8B":{"a":0.9,"m":0.375,"u":0.7,"v":975.002},"Qwen3-VL-4B->Qwen3.5-4B":{"a":0.875,"m":0.425,"u":0.6,"v":585.001},"Qwen3.5-0.8B->BGE-Small-v1.5":{"a":0.575,"m":0.0,"u":0.1,"v":1.273},"Qwen3.5-0.8B->Llama-3-3B":{"a":0.425,"m":-0.15,"u":0.0,"v":0.059},"Qwen3.5-0.8B->Qwen2.5-7B":{"a":0.8,"m":0.275,"u":0.4,"v":126.36},"Qwen3.5-0.8B->Qwen3-VL-4B":{"a":0.9,"m":0.275,"u":0.5,"v":975.002},"Qwen3.5-0.8B->Qwen3.5-4B":{"a":0.825,"m":0.325,"u":0.5,"v":210.6},"Qwen3.5-4B->BGE-Small-v1.5":{"a":0.5,"m":0.0,"u":0.0,"v":0.275},"Qwen3.5-4B->Llama-3-3B":{"a":0.475,"m":-0.05,"u":0.0,"v":0.165},"Qwen3.5-4B->Qwen2.5-7B":{"a":0.7,"m":0.2,"u":0.1,"v":16.376},"Qwen3.5-4B->Qwen3-VL-4B":{"a":0.85,"m":0.4,"u":0.4,"v":351.001},"Qwen3.5-4B->Qwen3.5-0.8B":{"a":0.925,"m":0.45,"u":0.7,"v":1625.003}};
+const V2_ARMS=[{"t":"rep_midlayer","p":"Qwen3.5-0.8B <-> BGE-Small-v1.5","pid":"qwen08b_vs_bge","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":0.0,"h1ba":0.0,"h4ab":0.0,"h4ba":0.0,"a1ab":5000.0,"a1ba":5000.0,"v1ab":0.01,"v1ba":0.01},{"t":"rep_midlayer","p":"Qwen3.5-0.8B <-> BGE-Small-v1.5","pid":"qwen08b_vs_bge","n":"rms_norm","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":1653.69,"h1ba":1406.19,"h4ab":3033.75,"h4ba":3502.69,"a1ab":7083.38,"a1ba":6887.94,"v1ab":35.5271,"v1ba":21.3163},{"t":"rep_midlayer","p":"Qwen3.5-0.8B <-> BGE-Small-v1.5","pid":"qwen08b_vs_bge","n":"zscore_diag","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":2291.69,"h1ba":1315.12,"h4ab":3633.0,"h4ba":2890.62,"a1ab":7695.38,"a1ba":6731.75,"v1ab":35.5271,"v1ba":21.3163},{"t":"rep_midlayer","p":"Qwen3.5-0.8B <-> Llama-3.2-3B","pid":"qwen08b_vs_llama3b","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":0.0,"h1ba":-117.31,"h4ab":-104.12,"h4ba":1419.31,"a1ab":5000.0,"a1ba":5195.25,"v1ab":0.01,"v1ba":0.358},{"t":"rep_midlayer","p":"Qwen3.5-0.8B <-> Llama-3.2-3B","pid":"qwen08b_vs_llama3b","n":"rms_norm","raw":false,"v":"SURVIVED_PROSPECTIVE_STEERING","c1":true,"c4":true,"h1ab":2812.44,"h1ba":2070.44,"h4ab":3658.81,"h4ba":2916.69,"a1ab":8007.81,"a1ba":7330.81,"v1ab":35.5271,"v1ba":35.5271},{"t":"rep_midlayer","p":"Qwen3.5-0.8B <-> Llama-3.2-3B","pid":"qwen08b_vs_llama3b","n":"zscore_diag","raw":false,"v":"SURVIVED_PROSPECTIVE_STEERING","c1":true,"c4":true,"h1ab":2382.81,"h1ba":2018.19,"h4ab":4010.69,"h4ba":3216.19,"a1ab":8007.81,"a1ba":7408.88,"v1ab":35.5271,"v1ba":35.5271},{"t":"rep_midlayer","p":"Qwen3.5-4B <-> BGE-Small-v1.5","pid":"qwen4b_vs_bge","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":2122.31,"h1ba":0.0,"h4ab":1783.81,"h4ba":0.0,"a1ab":7486.88,"a1ba":5000.0,"v1ab":35.5271,"v1ba":0.01},{"t":"rep_midlayer","p":"Qwen3.5-4B <-> BGE-Small-v1.5","pid":"qwen4b_vs_bge","n":"rms_norm","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":2252.62,"h1ba":1328.12,"h4ab":3333.44,"h4ba":2942.75,"a1ab":7994.81,"a1ba":6836.0,"v1ab":35.5271,"v1ba":12.7898},{"t":"rep_midlayer","p":"Qwen3.5-4B <-> BGE-Small-v1.5","pid":"qwen4b_vs_bge","n":"zscore_diag","raw":false,"v":"SURVIVED_PROSPECTIVE_STEERING","c1":true,"c4":true,"h1ab":2330.81,"h1ba":1523.38,"h4ab":3268.19,"h4ba":2630.0,"a1ab":7877.62,"a1ba":6901.0,"v1ab":35.5271,"v1ba":35.5271},{"t":"rep_midlayer","p":"Qwen3.5-4B <-> Llama-3.2-3B","pid":"qwen4b_vs_llama3b","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":3593.81,"h1ba":1744.75,"h4ab":3880.31,"h4ba":3411.69,"a1ab":8671.94,"a1ba":7109.38,"v1ab":35.5271,"v1ba":21.3163},{"t":"rep_midlayer","p":"Qwen3.5-4B <-> Llama-3.2-3B","pid":"qwen4b_vs_llama3b","n":"rms_norm","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":3177.06,"h1ba":1679.56,"h4ab":3815.25,"h4ba":3372.5,"a1ab":8763.0,"a1ba":7070.19,"v1ab":35.5271,"v1ba":21.3163},{"t":"rep_midlayer","p":"Qwen3.5-4B <-> Llama-3.2-3B","pid":"qwen4b_vs_llama3b","n":"zscore_diag","raw":false,"v":"SURVIVED_PROSPECTIVE_STEERING","c1":true,"c4":true,"h1ab":3098.94,"h1ba":2005.19,"h4ab":3971.5,"h4ba":3372.56,"a1ab":8606.75,"a1ba":7460.88,"v1ab":35.5271,"v1ba":35.5271},{"t":"mid_all_tok_inj","p":"Qwen3.5-0.8B <-> BGE-Small-v1.5","pid":"qwen08b_vs_bge","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":-26.06,"h1ba":0.0,"h4ab":117.25,"h4ba":0.0,"a1ab":5377.56,"a1ba":5000.0,"v1ab":0.358,"v1ba":0.01},{"t":"mid_all_tok_inj","p":"Qwen3.5-0.8B <-> BGE-Small-v1.5","pid":"qwen08b_vs_bge","n":"rms_norm","raw":false,"v":"KILLED_PROSPECTIVE_STEERING_NULL","c1":false,"c4":false,"h1ab":1159.0,"h1ba":585.94,"h4ab":1445.38,"h4ba":1067.69,"a1ab":6367.25,"a1ba":6289.06,"v1ab":35.5271,"v1ba":4.6043},{"t":"mid_all_tok_inj","p":"Qwen3.5-0.8B <-> BGE-Small-v1.5","pid":"qwen08b_vs_bge","n":"zscore_diag","raw":false,"v":"KILLED_PROSPECTIVE_STEERING_NULL","c1":false,"c4":false,"h1ab":989.5,"h1ba":651.06,"h4ab":1067.75,"h4ba":703.12,"a1ab":6601.5,"a1ba":6237.0,"v1ab":21.3163,"v1ba":7.6739},{"t":"mid_all_tok_inj","p":"Qwen3.5-0.8B <-> Llama-3.2-3B","pid":"qwen08b_vs_llama3b","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":-299.38,"h1ba":-104.12,"h4ab":-104.25,"h4ba":25.94,"a1ab":5195.31,"a1ba":5000.0,"v1ab":0.9945,"v1ba":0.01},{"t":"mid_all_tok_inj","p":"Qwen3.5-0.8B <-> Llama-3.2-3B","pid":"qwen08b_vs_llama3b","n":"rms_norm","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":1770.75,"h1ba":742.25,"h4ab":2942.69,"h4ba":1770.69,"a1ab":7031.19,"a1ba":6224.0,"v1ab":35.5271,"v1ba":12.7898},{"t":"mid_all_tok_inj","p":"Qwen3.5-0.8B <-> Llama-3.2-3B","pid":"qwen08b_vs_llama3b","n":"zscore_diag","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":1445.19,"h1ba":859.5,"h4ab":2708.56,"h4ba":1627.62,"a1ab":6979.12,"a1ba":6393.31,"v1ab":12.7898,"v1ba":7.6739},{"t":"mid_all_tok_inj","p":"Qwen3.5-4B <-> BGE-Small-v1.5","pid":"qwen4b_vs_bge","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":-52.19,"h1ba":0.0,"h4ab":403.94,"h4ba":0.0,"a1ab":5520.81,"a1ba":5000.0,"v1ab":0.5967,"v1ba":0.01},{"t":"mid_all_tok_inj","p":"Qwen3.5-4B <-> BGE-Small-v1.5","pid":"qwen4b_vs_bge","n":"rms_norm","raw":false,"v":"KILLED_PROSPECTIVE_STEERING_NULL","c1":false,"c4":false,"h1ab":1640.62,"h1ba":533.88,"h4ab":1875.0,"h4ba":833.5,"a1ab":7135.5,"a1ba":6406.25,"v1ab":21.3163,"v1ba":2.7626},{"t":"mid_all_tok_inj","p":"Qwen3.5-4B <-> BGE-Small-v1.5","pid":"qwen4b_vs_bge","n":"zscore_diag","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":1432.38,"h1ba":1172.06,"h4ab":1744.88,"h4ba":872.38,"a1ab":6862.0,"a1ba":6289.12,"v1ab":21.3163,"v1ba":12.7898},{"t":"mid_all_tok_inj","p":"Qwen3.5-4B <-> Llama-3.2-3B","pid":"qwen4b_vs_llama3b","n":"raw","raw":true,"v":"KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT","c1":false,"c4":false,"h1ab":2773.5,"h1ba":1145.81,"h4ab":3177.19,"h4ba":2239.62,"a1ab":8059.94,"a1ba":6406.25,"v1ab":35.5271,"v1ba":35.5271},{"t":"mid_all_tok_inj","p":"Qwen3.5-4B <-> Llama-3.2-3B","pid":"qwen4b_vs_llama3b","n":"rms_norm","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":2174.56,"h1ba":833.5,"h4ab":3007.81,"h4ba":1588.62,"a1ab":7994.81,"a1ba":6263.12,"v1ab":35.5271,"v1ba":12.7898},{"t":"mid_all_tok_inj","p":"Qwen3.5-4B <-> Llama-3.2-3B","pid":"qwen4b_vs_llama3b","n":"zscore_diag","raw":false,"v":"KILLED_NONMONOTONE_HORIZON_RESPONSE","c1":false,"c4":true,"h1ab":2565.12,"h1ba":1106.94,"h4ab":2838.56,"h4ba":1835.94,"a1ab":7786.44,"a1ba":6458.44,"v1ab":35.5271,"v1ba":21.3163}];
 function renderMatrix(){
   const mode=document.getElementById("metricSel").value;
   let html="<table><thead><tr><th>Donor \\ Recipient</th>"+MODELS.map(m=>"<th>"+m+"</th>").join("")+"</tr></thead><tbody>";
@@ -131,6 +156,19 @@ function renderMatrix(){
   }
   html+="</tbody></table>";
   document.getElementById("matrixWrap").innerHTML=html;
+}
+function fmtBp(x){return (x>=0?"+":"")+x.toFixed(2);}
+function renderV2(){
+  const sel=document.getElementById("v2TrackSel").value;
+  const rows=sel==="all"?V2_ARMS:V2_ARMS.filter(r=>r.t===sel);
+  let html="<table><thead><tr><th>Track</th><th>Pair (A &lt;-&gt; B)</th><th>Norm</th><th>H1 A-&gt;B / B-&gt;A (bp vs null)</th><th>H4 A-&gt;B / B-&gt;A (bp vs null)</th><th>H1 / H4</th><th>Bonf-16 Verdict</th></tr></thead><tbody>";
+  for(const r of rows){
+    const cls=r.v==="SURVIVED_PROSPECTIVE_STEERING"?"t-cell":r.raw?"d-cell":"f-cell";
+    const hTag=(r.c1?"PASS":"fail")+" / "+(r.c4?"PASS":"fail");
+    html+="<tr><td><code>"+r.t+"</code></td><td>"+r.p+"</td><td><code>"+r.n+"</code></td><td>"+fmtBp(r.h1ab)+" / "+fmtBp(r.h1ba)+"</td><td>"+fmtBp(r.h4ab)+" / "+fmtBp(r.h4ba)+"</td><td>"+hTag+"</td><td class='"+cls+"'><code>"+r.v+"</code></td></tr>";
+  }
+  html+="</tbody></table>";
+  document.getElementById("v2Wrap").innerHTML=html;
 }
 function updateCompass(){
   const l=+document.getElementById("a1").value,c=+document.getElementById("mid").value,r=+document.getElementById("a2").value,M=+document.getElementById("curv").value;
@@ -160,7 +198,8 @@ function updateCompass(){
   document.getElementById("reasonOut").textContent=reason;
 }
 document.getElementById("metricSel").onchange=renderMatrix;
+document.getElementById("v2TrackSel").onchange=renderV2;
 for(const id of ["a1","mid","a2","curv","hasCenter","hasBound"]){document.getElementById(id).oninput=updateCompass;}
-renderMatrix();updateCompass();
+renderMatrix();renderV2();updateCompass();
 </script>
 </html>

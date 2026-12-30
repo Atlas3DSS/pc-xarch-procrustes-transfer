@@ -398,10 +398,20 @@ def audit_xarch_corridor(
     }
 
 
-def render_offline_html(data_path: Path | None = None) -> str:
-    """Deterministically generate index.html directly from the pinned W10-11M-v2 dataset."""
+def render_offline_html(
+    data_path: Path | None = None,
+    addendum_path: Path | None = None,
+) -> str:
+    """Deterministically generate index.html directly from the pinned W10-11M-v2 and v1/v2 addendum JSONs."""
+    from .prospective_addendum import (
+        audit_prospective_v1_v2_addendum,
+        load_pdk_dark_07_addendum,
+    )
+
     w11, data_sha = load_w10_11m_v2_dataset(data_path)
     rep = audit_xarch_corridor(data_path)
+    add_doc, add_sha = load_pdk_dark_07_addendum(addendum_path)
+    add_aud = audit_prospective_v1_v2_addendum(addendum_path)
     models = sorted(w11["models"].keys())
     pairs_payload: dict[str, dict[str, float]] = {}
     for pname, pair in sorted(w11["part_a_pairs"].items()):
@@ -430,12 +440,51 @@ def render_offline_html(data_path: Path | None = None) -> str:
     models_json = json.dumps(models, separators=(",", ":"))
     pairs_json = json.dumps(pairs_payload, separators=(",", ":"), sort_keys=True)
 
+    v2_arms_payload = [
+        {
+            "t": r["track"],
+            "p": f"{r['model_a']} <-> {r['model_b']}",
+            "pid": r["pair_id"],
+            "n": r["norm_arm"],
+            "raw": r["raw_excluded_by_design"],
+            "v": r["conf_verdict_bonf16"],
+            "c1": r["h1_cleared"],
+            "c4": r["h4_cleared"],
+            "h1ab": r["h1_AB_mean_delta_bp"],
+            "h1ba": r["h1_BA_mean_delta_bp"],
+            "h4ab": r["h4_AB_mean_delta_bp"],
+            "h4ba": r["h4_BA_mean_delta_bp"],
+            "a1ab": r["h1_AB_mean_aligned_bp"],
+            "a1ba": r["h1_BA_mean_aligned_bp"],
+            "v1ab": r["h1_AB_ville_mt"],
+            "v1ba": r["h1_BA_ville_mt"],
+        }
+        for r in add_doc["v2_prospective_conditional"]["confirmation_arms"]
+    ]
+    v2_arms_json = json.dumps(v2_arms_payload, separators=(",", ":"))
+
+    cal_models = add_doc["v2_calibration_diagnostic"]["models"]
+    cal_rows_html = []
+    for m_name in ("BGE-Small-v1.5", "Qwen3.5-0.8B", "Llama-3.2-3B"):
+        cm = cal_models[m_name]
+        cal_rows_html.append(
+            f'        <tr><td><strong>{m_name}</strong></td>'
+            f'<td>{cm["mid_1tok_neutral_native_ro_h1_bp"]} &rarr; {cm["mid_1tok_neutral_inj_ro_h1_bp"]}</td>'
+            f'<td>{cm["mid_all_tok_neutral_native_ro_h1_bp"]} &rarr; {cm["mid_all_tok_neutral_inj_ro_h1_bp"]}</td>'
+            f'<td>{cm["rep_midlayer_dev_h1_bp"]}</td></tr>'
+        )
+    cal_block = "\n".join(cal_rows_html)
+    v2p = add_aud["v2_prospective_conditional"]
+    rep_p = v2p["normalized_panel_summary"]["rep_midlayer"]
+    inj_p = v2p["normalized_panel_summary"]["mid_all_tok_inj"]
+    df_p = v2p["strict_diagonal_floor_by_unique_model_arm"]
+
     return f"""<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>PC-XARCH-PROCRUSTES-TRANSFER | Corridor, Seams &amp; Compass Bridge</title>
+<title>PC-XARCH-PROCRUSTES-TRANSFER | Corridor, Seams, Compass Bridge &amp; v1/v2 Addendum</title>
 <style>
 *{{box-sizing:border-box}}
 body{{margin:auto;max-width:1160px;padding:1.25rem 2rem 3rem;background:#f7f6ef;color:#142f35;font:15.5px/1.52 system-ui,sans-serif}}
@@ -466,11 +515,11 @@ dd{{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .hold{{color:#ffcf85}}.ok{{color:#beefad}}
 @media(max-width:860px){{.grid2{{grid-template-columns:1fr}}h1{{font-size:2rem}}}}
 </style>
-<nav><div class="eyebrow">Atlas Research / Offline S=0 Diagnostic</div><a href="README.md">README &amp; caveats</a></nav>
+<nav><div class="eyebrow">Atlas Research / Offline S=0 Diagnostic (v0.1.3)</div><a href="README.md">README &amp; caveats</a></nav>
 <header>
   <div>
     <h1>PC-XARCH-PROCRUSTES-TRANSFER</h1>
-    <p>Generated deterministically from pinned <code>w10_11m_v2_6arch_30pairs.json</code> (<code>{data_sha[:12]}</code>). Sole conditional Cantorian survivor from <code>invisible-keys-v1.0.7</code> (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs): corridor <strong>T</strong> in Qwen recipients, recipient seam <strong>B</strong> on Llama-3-3B / BGE, and a <strong>30/30</strong> multi-step unlock cliff.</p>
+    <p>Generated deterministically from pinned <code>w10_11m_v2_6arch_30pairs.json</code> (<code>{data_sha[:12]}</code>) and <code>pdk_dark_07_prospective_v1_v2_aggregate.json</code> (<code>{add_sha[:12]}</code>). Retrospective sole conditional Cantorian survivor (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs) plus audited prospective live-silicon addendum (<code>v1</code> scoped NO-GO <code>0/8</code>; <code>v2</code> scoped <strong>[B]</strong> conditional representation transfer <code>{rep_p["both_cleared"]}/8</code> <code>rep_midlayer</code>, <code>{inj_p["both_cleared"]}/8</code> <code>mid_all_tok_inj</code>; no general steering promotion).</p>
   </div>
 </header>
 
@@ -487,7 +536,22 @@ dd{{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
     </label>
   </div>
   <div id="matrixWrap" style="overflow-x:auto;margin-top:.75rem"></div>
-  <p class="small">Diagonal cells (<code>A-&gt;A</code>, <code>B-&gt;B</code>) were unmeasured in retrospective W10-11M-v2 and are mandatory in prospective <code>PDK-DARK-07</code>. <code>retrospective_replay=true</code>, <code>prospective_blind_confirmation=false</code>, <code>live_activation=false</code>.</p>
+  <p class="small">Diagonal cells (<code>A-&gt;A</code>, <code>B-&gt;B</code>) were unmeasured in retrospective W10-11M-v2 and are tested in prospective <code>PDK-DARK-07</code> below. <code>retrospective_replay=true</code>, <code>live_activation=false</code>.</p>
+</section>
+
+<section class="card" style="margin-top:1.1rem">
+  <div class="controls">
+    <div><div class="eyebrow">Prospective Live-Silicon Addendum (PDK-DARK-07 v1 &amp; v2 &mdash; Scoped [B] Conditional Representation Transfer Only)</div><h2>v2 Blind Confirmation Matrix (24 Arms: Bonf-16, alpha=1/320, 4,000 Paired Permutations)</h2></div>
+    <label>Track view:
+      <select id="v2TrackSel">
+        <option value="rep_midlayer">rep_midlayer ({rep_p["both_cleared"]}/8 norm BOTH; H1 {rep_p["h1_cleared"]}/8, H4 {rep_p["h4_cleared"]}/8)</option>
+        <option value="mid_all_tok_inj">mid_all_tok_inj ({inj_p["both_cleared"]}/8 norm BOTH; H1 {inj_p["h1_cleared"]}/8, H4 {inj_p["h4_cleared"]}/8)</option>
+        <option value="all">All 24 confirmation arms (incl. 8 raw excluded by design)</option>
+      </select>
+    </label>
+  </div>
+  <div id="v2Wrap" style="overflow-x:auto;margin-top:.75rem"></div>
+  <p class="small"><strong>Mandatory boundaries:</strong> (1) Strict <code>H1</code> diagonal floor per unique normalized model&times;arm is <code>rep_midlayer {df_p["rep_midlayer"]["normalized_h1"]}</code> (<code>BGE RMS conf_07=-208</code>), <code>mid_all_tok_inj {df_p["mid_all_tok_inj"]["normalized_h1"]}</code> (<code>Qwen0.8 z conf_04=0</code>, <code>BGE z conf_08=-417/conf_10=0</code>, <code>Llama RMS conf_11=0</code>); <code>H4</code> both <code>8/8</code> (incl. raw <code>H1 10/12</code> &amp; <code>7/12</code>). (2) Gate tests vs strongest per-split null, not superiority over raw (raw ineligible by design; on <code>Qwen3.5-4B-&gt;Llama-3.2-3B</code> raw rep <code>H1 +3593.81 &gt; zscore +3098.94</code>). (3) Targeted active-rank control logged <code>303</code> aligned across 24 normalized arms; shuffled uses <code>min(r_active, r_s)</code> (no all-arm realized-rank cert). (4) <code>H4</code> is single-prompt four-label joint accuracy (not sequential rollout); <code>v2</code> is separate from <code>v1.0.7 DARK-07</code>; <code>v1</code> scoped NO-GO <code>0/8</code> (<code>24</code> attempts = <code>8</code> conf kills / <code>8</code> disc withheld / <code>8</code> raw excluded); <code>v2</code> ledger <code>48</code> = <code>4</code> survived / <code>9</code> nonmonotone / <code>3</code> null / <code>16</code> disc withheld / <code>16</code> raw excluded; <code>general_steering_promotion=false</code>.</p>
 </section>
 
 <div class="grid2">
@@ -519,11 +583,11 @@ dd{{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
     <div class="eyebrow">Three-Axis Separation (No Immediate Market Payback Gate)</div>
     <h2>Confidence, Scarcity &amp; Unlock Potential</h2>
     <table>
-      <thead><tr><th>Axis</th><th>Retrospective Value</th><th>Status</th></tr></thead>
+      <thead><tr><th>Axis</th><th>Verified Evidence</th><th>Status</th></tr></thead>
       <tbody>
-        <tr><td><strong>Confidence</strong></td><td>F1 <code>1/1001</code>, Holm <code>1/91</code>, LOCO <code>4/6</code>, 15-sub LSO <code>6/6</code></td><td class="u-cell">Conditional</td></tr>
-        <tr><td><strong>Scarcity</strong></td><td><code>1/11</code> Cantorians, <code>0/6</code> Diphthongs, <code>2/6</code> target voids</td><td class="u-cell">Narrow</td></tr>
-        <tr><td><strong>Unlock Potential</strong></td><td>Zero-word cross-paradigm steering (<code>PDK-DARK-07</code>)</td><td class="u-cell">Unverified U</td></tr>
+        <tr><td><strong>Confidence</strong></td><td>Retro F1 <code>1/1001</code> (Holm <code>1/91</code>); v2 rep <code>4/8</code> BOTH (<code>p=1/4001 &lt; 1/1280</code>, <code>V=35.53</code>)</td><td class="u-cell">Conditional B</td></tr>
+        <tr><td><strong>Scarcity</strong></td><td><code>1/11</code> Cantorians, <code>0/6</code> Diphthongs; v1 <code>0/8</code>, v2 inj <code>0/8</code> BOTH</td><td class="u-cell">Narrow</td></tr>
+        <tr><td><strong>Unlock Potential</strong></td><td>v2 <code>rep_midlayer</code> conditional <code>4/8</code> (worst <code>+{v2p["worst_survivor_single_split_delta_bp"]} bp</code>); steering/diphthong unproven</td><td class="u-cell">Scoped B / U</td></tr>
       </tbody>
     </table>
     <div class="eyebrow" style="margin-top:1rem">Part B N_k* Anchor Budget Crossover (30 Pairs, Per-Pair Best Local)</div>
@@ -533,13 +597,21 @@ dd{{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 {part_b_block}
       </tbody>
     </table>
+    <div class="eyebrow" style="margin-top:1rem">v2 Calibration Diagnostic (Disjoint A-&gt;A Seeds, H1 bp &mdash; Arms Separated)</div>
+    <table>
+      <thead><tr><th>Model</th><th>1-Tok (native &rarr; inj)</th><th>All-Tok (native &rarr; inj)</th><th>Mid-Rep Dev</th></tr></thead>
+      <tbody>
+{cal_block}
+      </tbody>
+    </table>
   </section>
 </div>
-<footer class="small">Offline single-file diagnostic generated directly from pinned JSON. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>.</footer>
+<footer class="small">Offline single-file diagnostic generated directly from pinned JSON. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>, <code>general_steering_promotion=false</code>.</footer>
 
 <script>
 const MODELS={models_json};
 const PAIRS={pairs_json};
+const V2_ARMS={v2_arms_json};
 function renderMatrix(){{
   const mode=document.getElementById("metricSel").value;
   let html="<table><thead><tr><th>Donor \\\\ Recipient</th>"+MODELS.map(m=>"<th>"+m+"</th>").join("")+"</tr></thead><tbody>";
@@ -559,6 +631,19 @@ function renderMatrix(){{
   }}
   html+="</tbody></table>";
   document.getElementById("matrixWrap").innerHTML=html;
+}}
+function fmtBp(x){{return (x>=0?"+":"")+x.toFixed(2);}}
+function renderV2(){{
+  const sel=document.getElementById("v2TrackSel").value;
+  const rows=sel==="all"?V2_ARMS:V2_ARMS.filter(r=>r.t===sel);
+  let html="<table><thead><tr><th>Track</th><th>Pair (A &lt;-&gt; B)</th><th>Norm</th><th>H1 A-&gt;B / B-&gt;A (bp vs null)</th><th>H4 A-&gt;B / B-&gt;A (bp vs null)</th><th>H1 / H4</th><th>Bonf-16 Verdict</th></tr></thead><tbody>";
+  for(const r of rows){{
+    const cls=r.v==="SURVIVED_PROSPECTIVE_STEERING"?"t-cell":r.raw?"d-cell":"f-cell";
+    const hTag=(r.c1?"PASS":"fail")+" / "+(r.c4?"PASS":"fail");
+    html+="<tr><td><code>"+r.t+"</code></td><td>"+r.p+"</td><td><code>"+r.n+"</code></td><td>"+fmtBp(r.h1ab)+" / "+fmtBp(r.h1ba)+"</td><td>"+fmtBp(r.h4ab)+" / "+fmtBp(r.h4ba)+"</td><td>"+hTag+"</td><td class='"+cls+"'><code>"+r.v+"</code></td></tr>";
+  }}
+  html+="</tbody></table>";
+  document.getElementById("v2Wrap").innerHTML=html;
 }}
 function updateCompass(){{
   const l=+document.getElementById("a1").value,c=+document.getElementById("mid").value,r=+document.getElementById("a2").value,M=+document.getElementById("curv").value;
@@ -588,8 +673,9 @@ function updateCompass(){{
   document.getElementById("reasonOut").textContent=reason;
 }}
 document.getElementById("metricSel").onchange=renderMatrix;
+document.getElementById("v2TrackSel").onchange=renderV2;
 for(const id of ["a1","mid","a2","curv","hasCenter","hasBound"]){{document.getElementById(id).oninput=updateCompass;}}
-renderMatrix();updateCompass();
+renderMatrix();renderV2();updateCompass();
 </script>
 </html>
 """

@@ -83,12 +83,14 @@ Inspected directly against cleared public `Atlas3DSS/platos-compass`:
      `forward_slope = (anchor_1 + anchor_2 - 2*midpoint) / (2h)` (endpoint vs
      static midpoint curvature), abstaining on missing midpoint (`missing_center`).
 
-## 3. Unproven / Conditional Prospective Utility Tracks (Require New Blind Runs)
+## 3. Prospective Falsification Harnesses
 
 Both prospective harnesses are implemented in pure Python stdlib and verified
-on **synthetic clean-room PASS & KILL fixtures only** (`prospective_blind_confirmation = false`):
+on clean-room synthetic PASS & KILL fixtures (`prospective_steering.py` and
+`diphthong_protocol.py`); Track 1 live-silicon aggregate outcomes from `v1` and
+`v2` are documented in Section 4 below, while Track 2 remains unrun (`U`):
 
-1. **Track 1 — Training-Free Cross-Model Steering (`PC-XARCH + PDK-DARK-07`):**
+1. **Track 1 — Training-Free Cross-Model Transfer & Steering (`PC-XARCH + PDK-DARK-07`):**
    [`pc_xarch_procrustes/prospective_steering.py`](pc_xarch_procrustes/prospective_steering.py)
    enforces distinct `donor != recipient`, matched 4-direction evaluation
    (`A->A`, `B->B`, `A->B`, `B->A`), identical matched split cohorts and single
@@ -98,7 +100,7 @@ on **synthetic clean-room PASS & KILL fixtures only** (`prospective_blind_confir
    detection (incomplete/unconfirmed horizons withhold rather than claiming a
    cliff), duplicated/shared-sensor & single-gap checks, and scope-locked
    `ExplorationBudgetLedger` with negative verdict retention.
-2. **Track 2 — Dynamic / Diphthong Signal Discovery (`M >= 16`):**
+2. **Track 2 — Dynamic / Diphthong Signal Discovery (`M >= 16`, unrun `U`):**
    [`pc_xarch_procrustes/diphthong_protocol.py`](pc_xarch_procrustes/diphthong_protocol.py)
    enforces `M >= 16` independent sensor clusters, paired cluster-intact
    non-identity sign-flip randomization + Holm FWER, all 4 equal-budget
@@ -106,6 +108,89 @@ on **synthetic clean-room PASS & KILL fixtures only** (`prospective_blind_confir
    `vs_reversal`), an explicit per-unit reversal floor (`min_unit_floor_bp=0`
    by default so a single catastrophic reversal cannot hide behind a high mean),
    shared-sensor & single-gap checks, and the `platos-compass` 3-point companion.
+
+## 4. Prospective Live-Silicon Addendum (`PDK-DARK-07` v1 & v2, `v0.1.3`)
+
+Packaged in [`pc_xarch_procrustes/data/pdk_dark_07_prospective_v1_v2_aggregate.json`](pc_xarch_procrustes/data/pdk_dark_07_prospective_v1_v2_aggregate.json)
+and verified offline by [`pc_xarch_procrustes/prospective_addendum.py`](pc_xarch_procrustes/prospective_addendum.py).
+Both runs used `1,840` balanced unique prompts (`304` train + `16×48` discovery
++ `16×48` blind confirmation, `3` examples per joint label per eval split; zero
+v2 overlap with v1 or calibration including ID-stripped text) across
+`Qwen3.5-0.8B`, `Qwen3.5-4B`, `Llama-3.2-3B`, and `BGE-Small-v1.5`. The `v2`
+protocol is distinct from `invisible-keys-v1.0.7 DARK-07`.
+
+### 4.1 `v1` Scoped NO-GO (`0/8` Normalized Confirmation Arms)
+- **Protocol:** frozen neutral-prompt, single-token mid-layer replacement with
+  native-trained frozen readout, `4` pairs × `{rms_norm, zscore_diag}`, `H1/H4`.
+- **Outcome:** **`0/8` normalized confirmation arms qualified** (`24` ledger
+  attempts = `8` normalized confirmation kills, `8` normalized discovery
+  withheld, `8` raw controls excluded by design — not `24` empirical failures).
+- **Diagonal control failure:** Native confirmation `H1/H4` was `8073/3893`,
+  `8151/5716`, `8073/4779`, `6497/4271` bp, but all `4` diagonal self-probes
+  failed floor (`Qwen3.5-0.8B` normalized `H1` mean delta `+104.06 bp` RMS /
+  `+26.06 bp` zscore; `Qwen3.5-4B`, `Llama-3.2-3B`, `BGE-Small-v1.5` `0.00 bp`
+  vs null). Recorded strictly as a scoped pipeline/control failure; mechanistic
+  attribution and general transfer verdict withheld.
+
+### 4.2 Disjoint Calibration Diagnostic (`A->A` Only, Separated Arms)
+On disjoint calibration seeds, switching from native readout (`native_ro`) to
+injection-matched readout (`inj_ro`) moved `H1` avoid accuracy (bp) across
+explicitly separated replacement arms:
+
+| Model | `mid_1tok_neutral` (`native_ro -> inj_ro`) | `mid_all_tok_neutral` (`native_ro -> inj_ro`) | `rep_midlayer` Dev |
+|---|---:|---:|---:|
+| `BGE-Small-v1.5` | `5000 -> 7109` | `5000 -> 7109` | `7656` |
+| `Qwen3.5-0.8B` | `5000 -> 7109` | `5000 -> 7969` | `8828` |
+| `Llama-3.2-3B` | `5156 -> 6797` | `5000 -> 7266` | `8438` |
+
+### 4.3 `v2` Two-Track Blind Confirmation — Scoped `[B]` Conditional Representation Transfer Only
+- **Tracks & Gate:** `rep_midlayer` (mid-layer representation alignment into a
+  recipient mid-layer readout) vs `mid_all_tok_inj` (all-token neutral-prompt
+  mid-layer replacement + injection-matched final readout), `Bonf-16`
+  (`family alpha = 1/320`, `4` cross-direction tests per panel -> `1/1280`,
+  `4,000` paired sign-flip permutations, `min_delta_bp > 200`, `Ville >= 20`).
+- **Full denominator (`48` ledger attempts):** `4` survived
+  (`SURVIVED_PROSPECTIVE_STEERING`), `9` `KILLED_NONMONOTONE_HORIZON_RESPONSE`,
+  `3` `KILLED_PROSPECTIVE_STEERING_NULL`, `16` discovery withheld, `16` raw
+  controls excluded by design.
+- **Normalized panel clearance (`H1` / `H4` / `BOTH`):**
+  - `rep_midlayer`: **`4/8`** `H1`, **`8/8`** `H4` -> **`4/8` BOTH**
+  - `mid_all_tok_inj`: **`0/8`** `H1`, **`5/8`** `H4` -> **`0/8` BOTH**
+- **4 Eligible Conditional `rep_midlayer` Survivors** (all 4 directions × 2
+  endpoints × 16 splits `> 200 bp`, worst single split `+416 bp`,
+  `Ville = 35.5271`, `paired p = 1/4001 < 1/1280`; 4-survivor mean cross
+  aligned accuracy `H1 = 0.7700`, `H4 = 0.4251`):
+
+| Pair (`A <-> B`) | Norm | `H1` `A->B` / `B->A` (bp vs null) | `H4` `A->B` / `B->A` (bp vs null) | `H1` Aligned Acc (`A->B` / `B->A`) |
+|---|---|---:|---:|---:|
+| `Qwen3.5-0.8B <-> Llama-3.2-3B` | `rms_norm` | `+2812.44` / `+2070.44` | `+3658.81` / `+2916.69` | `0.8008` / `0.7331` |
+| `Qwen3.5-0.8B <-> Llama-3.2-3B` | `zscore_diag` | `+2382.81` / `+2018.19` | `+4010.69` / `+3216.19` | `0.8008` / `0.7409` |
+| `Qwen3.5-4B <-> BGE-Small-v1.5` | `zscore_diag` | `+2330.81` / `+1523.38` | `+3268.19` / `+2630.00` | `0.7878` / `0.6901` |
+| `Qwen3.5-4B <-> Llama-3.2-3B` | `zscore_diag` | `+3098.94` / `+2005.19` | `+3971.50` / `+3372.56` | `0.8607` / `0.7461` |
+
+### 4.4 Mandatory `v2` Scope Limits & Non-Claims
+1. **No blanket diagonal pass:** Strict `H1` diagonal floor (`min_delta_bp > 200`
+   across all 16 confirmation splits) per unique normalized `model × arm` was
+   **`7/8`** in `rep_midlayer` (`BGE-Small-v1.5 rms_norm` `conf_07 = -208 bp`)
+   and **`5/8`** in `mid_all_tok_inj` (`Qwen3.5-0.8B zscore_diag` `conf_04 = 0`,
+   `Llama-3.2-3B rms_norm` `conf_11 = 0`, `BGE-Small-v1.5 zscore_diag`
+   `conf_08 = -417`, `conf_10 = 0`); `H4` passed `8/8` in both tracks
+   (including raw: `H1` `10/12` and `7/12`). Positive mean deltas do not imply
+   every diagonal cleared floor.
+2. **Tests vs strongest per-split null, not superiority over raw:** Raw controls
+   are excluded by preregistered design. On `Qwen3.5-4B -> Llama-3.2-3B`, raw
+   `rep_midlayer` `H1` mean delta (`+3593.81 bp`) exceeds `zscore_diag`
+   (`+3098.94 bp`), and raw `mid_all_tok_inj` `H1` reaches `+2773.50 bp`. This
+   run does not prove normalization is necessary for every pair or that `v1`
+   failed solely due to readout shift.
+3. **Targeted active-rank control only:** Aligned Procrustes arms logged active
+   rank `303` across all `24` normalized arms, while the shuffled baseline uses
+   `min(r_active, r_s)`. Exact all-arm realized-rank equality is withheld.
+4. **No general steering, sequential rollout, or causal intervention claim:**
+   `H4` measures single-prompt four-label joint correctness (not sequential
+   multi-turn execution), `0/8` normalized `mid_all_tok_inj` arms cleared both
+   `H1` and `H4`, and no causal intervention or general steering promotion is
+   claimed (`general_steering_promotion = false`, `live_activation = false`).
 
 ## Verify Offline
 
@@ -118,10 +203,12 @@ python3 -B -W error -m pc_xarch_procrustes.cli
 ## What We Cannot Say
 
 - Retrospective survival of `PC-XARCH-PROCRUSTES-TRANSFER` on `644` synthetic
-  maze texts does **not** prove prospective steering utility into `Llama-3-3B`
-  or `BGE-Small-v1.5`, does **not** prove multi-step planning (`30/30` unlock
-  cliff), and does **not** prove general cross-architecture safety or refusal
-  transfer.
-- All `prospective_steering.py` and `diphthong_protocol.py` checks in this
-  release are synthetic harness verifications (`0` prospective blind confirmations
-  on live silicon yet). `certifies_zero_unknowns = false`.
+  maze texts and conditional `v2` `rep_midlayer` survival (`4/8`) on `1,840`
+  synthetic maze prompts do **not** prove general cross-architecture steering
+  (`0/8` normalized `mid_all_tok_inj` cleared both `H1` and `H4`), do **not**
+  prove sequential multi-turn planning (`H4` is single-prompt four-label joint
+  accuracy; retrospective multi-step unlock cliff remains `30/30`), do **not**
+  prove normalization superiority over raw across all pairs, and do **not**
+  prove safety or refusal transfer.
+- Track 2 (`diphthong_protocol.py`, `M >= 16`) remains verified on synthetic
+  harness fixtures only (`0` prospective live-silicon runs). `certifies_zero_unknowns = false`.
