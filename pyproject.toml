@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pc-xarch-procrustes-transfer"
-version = "0.1.1"
+version = "0.1.2"
 description = "Cross-architecture orthogonal Procrustes transfer corridor, caveat seams, Plato's Compass overlap bridge, and prospective steering/diphthong falsifiers."
 requires-python = ">=3.10"
 readme = "README.md"

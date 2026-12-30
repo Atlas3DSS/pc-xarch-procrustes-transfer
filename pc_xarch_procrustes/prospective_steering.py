@@ -113,14 +113,20 @@ class ExplorationBudgetLedger:
         *,
         independently_verified: bool,
     ) -> bool:
-        """Attribute a later downstream use without refunding compute or altering verdict."""
+        """Attribute a later downstream use without refunding compute or altering verdict.
+
+        Requires a prior recorded outcome for attempt_id and a distinct later decision_id
+        (never accepts unadjudicated pending reservations or attempt_id self-citation).
+        """
         if scope != self.scope:
             return False
         if type(independently_verified) is not bool or not independently_verified:
             return False
-        if attempt_id not in self._attempts:
+        if attempt_id not in self._attempts or attempt_id not in self._outcomes:
             return False
         if type(decision_id) is not str or not decision_id.strip():
+            return False
+        if decision_id == attempt_id or decision_id in self._attempts:
             return False
         if decision_id in self._later_uses:
             return False
@@ -129,6 +135,7 @@ class ExplorationBudgetLedger:
 
     def summary(self) -> dict[str, Any]:
         neg_n = sum(1 for o in self._outcomes.values() if o["is_negative"])
+        detached_outcomes = {k: dict(v) for k, v in self._outcomes.items()}
         return {
             "scope": self.scope,
             "capability_question": self.capability_question,
@@ -138,7 +145,7 @@ class ExplorationBudgetLedger:
             "attempts_logged": len(self._attempts),
             "outcomes_recorded": len(self._outcomes),
             "negative_outcomes_retained": neg_n,
-            "retained_outcomes": dict(self._outcomes),
+            "retained_outcomes": detached_outcomes,
             "verified_later_uses": len(self._later_uses),
             "market_payback_gate_applied": False,
             "negatives_retained": True,
@@ -269,8 +276,8 @@ def _paired_nonidentity_sign_flip_p(
     """Paired-unit sign-flip randomization preserving exact within-unit pairing.
 
     Under H0 (exchangeable aligned vs null labels within each independent split unit),
-    every non-identity draw flips at least one unit's sign (1,000 draws over 2^K - 1
-    non-identity matched-pair assignments; requires K >= 10 -> >= 1,023 distinct draws).
+    draws n_perms Monte Carlo assignments with replacement from the 2^K - 1 non-identity
+    matched-pair sign-flip space (requires K >= 10 -> space size >= 1,023).
     """
     k = len(deltas)
     if k < MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL:
@@ -346,8 +353,13 @@ def evaluate_prospective_steering(
     opportunity_gaps: list[str] = []
     cleared_horizons: list[int] = []
     empirically_failed_complete_horizons: list[int] = []
+    underpowered_horizons: list[int] = []
     incomplete_or_unconfirmed_horizons: list[int] = []
     all_p_raw: list[Fraction] = []
+    ville_eps = Fraction(1, 4)
+    bonf_alpha = alpha / (2 * len(ordered_panels))
+    min_attainable_p = Fraction(1, n_perms + 1)
+    bonf_p_attainable = min_attainable_p <= bonf_alpha
 
     global_receipts_seen: set[str] = set()
     global_split_ids_ref: tuple[str, ...] | None = None
@@ -407,15 +419,15 @@ def evaluate_prospective_steering(
                 )
 
         distinct_sources = len(sources_seen)
-        enough_splits = (
-            global_split_ids_ref is not None
-            and len(global_split_ids_ref) >= MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL
-        )
+        k_splits = len(global_split_ids_ref) if global_split_ids_ref is not None else 0
+        max_attainable_ville = (Fraction(1, 1) + ville_eps) ** k_splits if k_splits > 0 else Fraction(1, 1)
+        ville_threshold_attainable = max_attainable_ville >= ville_threshold
+        enough_splits_for_sign_flip = k_splits >= MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL
+        power_ok = enough_splits_for_sign_flip and ville_threshold_attainable and bonf_p_attainable
         controls_complete = (
             len(missing) == 0
             and len(slot_errors) == 0
             and distinct_sources == 4
-            and enough_splits
         )
 
         norm_violation = False
@@ -469,7 +481,7 @@ def evaluate_prospective_steering(
         cross_clears = False
         diag_healthy = False
         compass_check = None
-        if controls_complete and norm_ok and matched_ok:
+        if controls_complete and norm_ok and matched_ok and power_ok:
             s_aa = slot_summaries["A->A"]
             s_bb = slot_summaries["B->B"]
             s_ab = slot_summaries["A->B"]
@@ -477,7 +489,6 @@ def evaluate_prospective_steering(
             diag_healthy = s_aa["clears_margin"] and s_bb["clears_margin"]
             p_ab = Fraction(*map(int, s_ab["paired_sign_flip_p_raw"].split("/")))
             p_ba = Fraction(*map(int, s_ba["paired_sign_flip_p_raw"].split("/")))
-            bonf_alpha = alpha / (2 * len(ordered_panels))
             cross_clears = (
                 diag_healthy
                 and s_ab["clears_margin"]
@@ -505,6 +516,7 @@ def evaluate_prospective_steering(
             controls_complete
             and norm_ok
             and matched_ok
+            and power_ok
             and panel.prospective_blind
             and panel.separate_confirmation
         )
@@ -515,11 +527,18 @@ def evaluate_prospective_steering(
             empirically_failed_complete_horizons.append(panel.horizon)
         else:
             incomplete_or_unconfirmed_horizons.append(panel.horizon)
+            if controls_complete and norm_ok and matched_ok and not power_ok:
+                underpowered_horizons.append(panel.horizon)
 
         horizon_results[panel.horizon] = {
             "horizon": panel.horizon,
             "controls_complete": controls_complete,
             "distinct_sensor_sources": distinct_sources,
+            "n_splits": k_splits,
+            "power_ok": power_ok,
+            "max_attainable_ville_float": round(float(max_attainable_ville), 6),
+            "ville_threshold_attainable": ville_threshold_attainable,
+            "bonferroni_p_attainable": bonf_p_attainable,
             "norm_ok": norm_ok,
             "norm_violation": norm_violation,
             "matched_ok": matched_ok,
@@ -552,6 +571,8 @@ def evaluate_prospective_steering(
             for hr in horizon_results.values()
         ):
             verdict = "BLOCKED_INCOMPLETE_OR_SHARED_CONTROLS"
+        elif underpowered_horizons:
+            verdict = "UNDERPOWERED_INSUFFICIENT_SPLITS_FOR_THRESHOLD"
         else:
             verdict = "WITHHELD_INCOMPLETE_OR_UNCONFIRMED_HORIZON"
     elif not cleared_horizons:
@@ -587,9 +608,11 @@ def evaluate_prospective_steering(
             "min_independent_splits_required": MIN_INDEPENDENT_SPLITS_FOR_PAIRED_NULL,
             "cleared_horizons": cleared_horizons,
             "empirically_failed_complete_horizons": empirically_failed_complete_horizons,
+            "underpowered_horizons": underpowered_horizons,
             "incomplete_or_unconfirmed_horizons": incomplete_or_unconfirmed_horizons,
             "tested_horizons": horizons,
             "alpha_exact": f"{alpha.numerator}/{alpha.denominator}",
+            "ville_threshold_exact": f"{ville_threshold.numerator}/{ville_threshold.denominator}",
             "n_perms": n_perms,
             "min_cross_p_raw": (
                 f"{min(all_p_raw).numerator}/{min(all_p_raw).denominator}"

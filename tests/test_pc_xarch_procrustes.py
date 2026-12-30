@@ -301,15 +301,65 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             with self.assertRaises(ValueError):
                 evaluate_prospective_steering([p_h1], ville_threshold=bad_vt)
 
-        # Attack 2k: ledger literal bool authorized, cross-scope charge, negative verdict retention
-        cap_ledger = ExplorationBudgetLedger("cap_test", compute_cap=3, capability_question="Cap enforcement")
+        # Attack 2k: ledger literal bool authorized, cross-scope charge, negative verdict retention,
+        # detached summary() (mutating returned dict must not mutate ledger!), & pending/self-ID later_use rejection!
+        cap_ledger = ExplorationBudgetLedger("cap_test", compute_cap=5, capability_question="Cap enforcement")
         self.assertFalse(cap_ledger.reserve("cap_test", "a0", 1, authorized="false"))  # type: ignore[arg-type]
         self.assertFalse(cap_ledger.reserve("WRONG_SCOPE", "a0", 1, authorized=True))
         self.assertTrue(cap_ledger.reserve("cap_test", "a1", 2, authorized=True))
-        self.assertFalse(cap_ledger.reserve("cap_test", "a2", 2, authorized=True))
-        self.assertTrue(cap_ledger.record_outcome("cap_test", "a1", "KILLED_NULL", is_negative=True))
-        self.assertEqual(cap_ledger.summary()["negative_outcomes_retained"], 1)
+        self.assertFalse(cap_ledger.reserve("cap_test", "a2", 4, authorized=True))
+        # Unadjudicated reserved attempt MUST NOT accept record_later_use!
+        self.assertFalse(cap_ledger.record_later_use("cap_test", "a1", "dec_early", independently_verified=True))
+        self.assertFalse(cap_ledger.record_later_use("cap_test", "a1", "a1", independently_verified=True))
+        self.assertTrue(cap_ledger.record_outcome("cap_test", "a1", "KILLED_BY_COMPARATOR", is_negative=True))
+        # Self-referencing decision_id == attempt_id MUST STILL fail after outcome!
+        self.assertFalse(cap_ledger.record_later_use("cap_test", "a1", "a1", independently_verified=True))
+        # Distinct verified later decision ID succeeds without refunding cost or flipping negative verdict!
+        self.assertTrue(cap_ledger.record_later_use("cap_test", "a1", "dec_later_01", independently_verified=True))
+        snap = cap_ledger.summary()
+        snap["retained_outcomes"]["a1"]["verdict"] = "SURVIVED_PROSPECTIVE_DIPHTHONG"
+        snap["retained_outcomes"]["a1"]["cost"] = 0
+        snap["retained_outcomes"]["a1"]["is_negative"] = False
+        fresh = cap_ledger.summary()
+        self.assertEqual(fresh["retained_outcomes"]["a1"]["verdict"], "KILLED_BY_COMPARATOR")
+        self.assertEqual(fresh["retained_outcomes"]["a1"]["cost"], 2)
+        self.assertTrue(fresh["retained_outcomes"]["a1"]["is_negative"])
+        self.assertEqual(fresh["negative_outcomes_retained"], 1)
+        self.assertEqual(fresh["verified_later_uses"], 1)
         self.assertEqual(cap_ledger.spent, 2)
+
+        # Attack 2l: perfect 10/10 and 13/13 hits under ville_threshold=20 ((5/4)^13=18.1899 < 20)
+        # MUST withhold as UNDERPOWERED, never KILLED_PROSPECTIVE_STEERING_NULL; 14/14 and lower threshold clear!
+        def _slice_panel(panel: SteeringHorizonPanel, k: int) -> SteeringHorizonPanel:
+            return replace(
+                panel,
+                slots=tuple(
+                    replace(
+                        s,
+                        split_ids=s.split_ids[:k],
+                        split_margins_bp=s.split_margins_bp[:k],
+                        null_baseline_bp=s.null_baseline_bp[:k],
+                        ville_hit_bits=s.ville_hit_bits[:k],
+                    )
+                    for s in panel.slots
+                ),
+            )
+
+        for k_under in (10, 13):
+            r_up = evaluate_prospective_steering([_slice_panel(p_h1, k_under)])
+            self.assertEqual(r_up["verdict"], "UNDERPOWERED_INSUFFICIENT_SPLITS_FOR_THRESHOLD")
+            self.assertEqual(r_up["confidence"]["empirically_failed_complete_horizons"], [])
+            self.assertEqual(r_up["confidence"]["underpowered_horizons"], [1])
+            self.assertFalse(r_up["horizon_results"][1]["ville_threshold_attainable"])
+
+        r_14 = evaluate_prospective_steering([_slice_panel(p_h1, 14)])
+        self.assertEqual(r_14["verdict"], "SURVIVED_PROSPECTIVE_STEERING")
+        self.assertTrue(r_14["horizon_results"][1]["ville_threshold_attainable"])
+
+        r_10_low_thresh = evaluate_prospective_steering(
+            [_slice_panel(p_h1, 10)], ville_threshold=Fraction(5, 1)
+        )
+        self.assertEqual(r_10_low_thresh["verdict"], "SURVIVED_PROSPECTIVE_STEERING")
 
     def test_05_prospective_diphthong_selftest_and_hostile_attacks(self) -> None:
         res = run_diphthong_synthetic_selftest()

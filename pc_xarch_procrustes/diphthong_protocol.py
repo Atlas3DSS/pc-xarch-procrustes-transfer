@@ -100,9 +100,10 @@ def _paired_cluster_sign_flip_p(
 ) -> tuple[Fraction, int]:
     """Cluster-intact paired non-identity sign-flip randomization over K >= 16 independent clusters.
 
-    Preserves exact pairing (forward_i - comparator_i) AND collapses observations within
-    each sensor_source_id cluster before flipping signs (2^16 - 1 = 65,535 non-identity
-    assignments >> 1,000).
+    Preserves exact pairing (forward_i - comparator_i), collapses observations within
+    each sensor_source_id cluster, and draws n_perms Monte Carlo assignments with
+    replacement from the 2^K - 1 non-identity cluster sign-flip space (space size
+    >= 65,535 for K >= 16).
     """
     k = len(cluster_deltas)
     if k < MIN_INDEPENDENT_SENSOR_CLUSTERS:
