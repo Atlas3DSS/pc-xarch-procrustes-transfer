@@ -1,0 +1,2086 @@
+{
+  "schema": "w10_11m_v2_fleet_6arch_30pairs_crossover/v1",
+  "created_utc": "2026-12-22T04:55:32Z",
+  "gpu": "Tesla V100-PCIE-32GB",
+  "models": {
+    "Llama-3-3B": {
+      "model_name": "Llama-3-3B",
+      "arch_kind": "causal_dense",
+      "hidden_dim": 3072,
+      "mid_layer": 14,
+      "n_texts": 644,
+      "toggle_off_diff": 2.30908203125,
+      "extract_s": 8.32
+    },
+    "Qwen2.5-7B": {
+      "model_name": "Qwen2.5-7B",
+      "arch_kind": "causal_dense",
+      "hidden_dim": 3584,
+      "mid_layer": 14,
+      "n_texts": 644,
+      "toggle_off_diff": 0.03125,
+      "extract_s": 14.14
+    },
+    "Qwen3.5-4B": {
+      "model_name": "Qwen3.5-4B",
+      "arch_kind": "hybrid_gdn",
+      "hidden_dim": 2560,
+      "mid_layer": 16,
+      "n_texts": 644,
+      "toggle_off_diff": 0.0078125,
+      "extract_s": 12.38
+    },
+    "Qwen3.5-0.8B": {
+      "model_name": "Qwen3.5-0.8B",
+      "arch_kind": "hybrid_gdn",
+      "hidden_dim": 1024,
+      "mid_layer": 12,
+      "n_texts": 644,
+      "toggle_off_diff": 0.0009765625,
+      "extract_s": 4.25
+    },
+    "Qwen3-VL-4B": {
+      "model_name": "Qwen3-VL-4B",
+      "arch_kind": "multimodal_vl",
+      "hidden_dim": 2560,
+      "mid_layer": 18,
+      "n_texts": 644,
+      "toggle_off_diff": 0.03125,
+      "extract_s": 11.17
+    },
+    "BGE-Small-v1.5": {
+      "model_name": "BGE-Small-v1.5",
+      "arch_kind": "encoder_bert",
+      "hidden_dim": 384,
+      "mid_layer": 6,
+      "n_texts": 644,
+      "toggle_off_diff": 0.00046512484550476074,
+      "extract_s": 1.64
+    }
+  },
+  "part_a_summary": {
+    "n_models": 6,
+    "n_directed_pairs": 30,
+    "global_procrustes_mean_avoid": 0.7283,
+    "global_procrustes_mean_carry": 0.8,
+    "global_procrustes_mean_unlock": 0.3133,
+    "local_k20_mean_avoid": 0.6717,
+    "local_k20_mean_carry": 0.7195,
+    "local_k20_mean_unlock": 0.1533,
+    "zero_maze_neutral_mean_avoid": 0.5408,
+    "uniform_scaling_null_mean_avoid": 0.4942,
+    "shuffled_wall_null_mean_avoid": 0.48,
+    "pairs_beating_nulls_ville_ge_20_global": 19,
+    "pairs_beating_nulls_ville_ge_20_local": 16,
+    "encoder_to_decoder_mean_avoid": 0.6625,
+    "vlm_cross_pair_mean_avoid": 0.7825
+  },
+  "part_b_nk_crossover_summary": {
+    "30": {
+      "global_mean": 0.827,
+      "local_k12_mean": 0.7773,
+      "local_k20_mean": 0.818,
+      "local_k32_mean": 0.8157,
+      "uniform_null_mean": 0.468,
+      "shuffled_null_mean": 0.5007,
+      "local_best_minus_global": -0.009,
+      "pairs_where_local_beats_global": "14/30"
+    },
+    "60": {
+      "global_mean": 0.89,
+      "local_k12_mean": 0.8337,
+      "local_k20_mean": 0.8277,
+      "local_k32_mean": 0.864,
+      "uniform_null_mean": 0.474,
+      "shuffled_null_mean": 0.4967,
+      "local_best_minus_global": -0.026,
+      "pairs_where_local_beats_global": "7/30"
+    },
+    "120": {
+      "global_mean": 0.941,
+      "local_k12_mean": 0.849,
+      "local_k20_mean": 0.8933,
+      "local_k32_mean": 0.9027,
+      "uniform_null_mean": 0.469,
+      "shuffled_null_mean": 0.492,
+      "local_best_minus_global": -0.0383,
+      "pairs_where_local_beats_global": "7/30"
+    },
+    "200": {
+      "global_mean": 0.9327,
+      "local_k12_mean": 0.865,
+      "local_k20_mean": 0.9,
+      "local_k32_mean": 0.9117,
+      "uniform_null_mean": 0.4683,
+      "shuffled_null_mean": 0.486,
+      "local_best_minus_global": -0.021,
+      "pairs_where_local_beats_global": "9/30"
+    },
+    "300": {
+      "global_mean": 0.9447,
+      "local_k12_mean": 0.874,
+      "local_k20_mean": 0.8843,
+      "local_k32_mean": 0.904,
+      "uniform_null_mean": 0.4663,
+      "shuffled_null_mean": 0.5133,
+      "local_best_minus_global": -0.0407,
+      "pairs_where_local_beats_global": "9/30"
+    }
+  },
+  "part_a_pairs": {
+    "Llama-3-3B->Qwen2.5-7B": {
+      "arch_pair": "causal_dense->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.775,
+        "carry_acc": 0.8571,
+        "unlock_rate": 0.1,
+        "ville_mt": 75.816
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.6857,
+        "unlock_rate": 0.1,
+        "ville_mt": 1.273
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.4,
+        "carry_acc": 0.6,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.036
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.625,
+        "carry_acc": 0.5857,
+        "unlock_rate": 0.0,
+        "ville_mt": 3.537
+      },
+      "shuffled_wall_null_avoid": 0.55
+    },
+    "Llama-3-3B->Qwen3.5-4B": {
+      "arch_pair": "causal_dense->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.825,
+        "carry_acc": 0.9143,
+        "unlock_rate": 0.4,
+        "ville_mt": 210.6
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.775,
+        "carry_acc": 0.7429,
+        "unlock_rate": 0.3,
+        "ville_mt": 75.816
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.3429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.65,
+        "carry_acc": 0.8143,
+        "unlock_rate": 0.1,
+        "ville_mt": 5.895
+      },
+      "shuffled_wall_null_avoid": 0.6
+    },
+    "Llama-3-3B->Qwen3.5-0.8B": {
+      "arch_pair": "causal_dense->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.875,
+        "carry_acc": 0.8714,
+        "unlock_rate": 0.4,
+        "ville_mt": 585.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.725,
+        "carry_acc": 0.8,
+        "unlock_rate": 0.1,
+        "ville_mt": 27.294
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.2857,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.4286,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Llama-3-3B->Qwen3-VL-4B": {
+      "arch_pair": "causal_dense->multimodal_vl",
+      "global_procrustes": {
+        "avoid_acc": 0.9,
+        "carry_acc": 0.8571,
+        "unlock_rate": 0.5,
+        "ville_mt": 975.002
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.775,
+        "carry_acc": 0.7286,
+        "unlock_rate": 0.1,
+        "ville_mt": 75.816
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.3857,
+        "unlock_rate": 0.0,
+        "ville_mt": 1.273
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.4,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "Llama-3-3B->BGE-Small-v1.5": {
+      "arch_pair": "causal_dense->encoder_bert",
+      "global_procrustes": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.5714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.6286,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.3571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.4,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen2.5-7B->Llama-3-3B": {
+      "arch_pair": "causal_dense->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.425,
+        "carry_acc": 0.4714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.059
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.5143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.55,
+        "carry_acc": 0.6714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.764
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.4143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "shuffled_wall_null_avoid": 0.55
+    },
+    "Qwen2.5-7B->Qwen3.5-4B": {
+      "arch_pair": "causal_dense->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.85,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.6,
+        "ville_mt": 351.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.775,
+        "carry_acc": 0.9,
+        "unlock_rate": 0.3,
+        "ville_mt": 75.816
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.6,
+        "carry_acc": 0.7286,
+        "unlock_rate": 0.0,
+        "ville_mt": 2.122
+      },
+      "shuffled_wall_null_avoid": 0.35
+    },
+    "Qwen2.5-7B->Qwen3.5-0.8B": {
+      "arch_pair": "causal_dense->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.875,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.6,
+        "ville_mt": 585.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.8,
+        "carry_acc": 0.8429,
+        "unlock_rate": 0.2,
+        "ville_mt": 126.36
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.5714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen2.5-7B->Qwen3-VL-4B": {
+      "arch_pair": "causal_dense->multimodal_vl",
+      "global_procrustes": {
+        "avoid_acc": 0.875,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.4,
+        "ville_mt": 585.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.9,
+        "carry_acc": 0.9,
+        "unlock_rate": 0.5,
+        "ville_mt": 975.002
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.5,
+        "unlock_rate": 0.0,
+        "ville_mt": 1.273
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.4,
+        "carry_acc": 0.5286,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.036
+      },
+      "shuffled_wall_null_avoid": 0.6
+    },
+    "Qwen2.5-7B->BGE-Small-v1.5": {
+      "arch_pair": "causal_dense->encoder_bert",
+      "global_procrustes": {
+        "avoid_acc": 0.625,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 3.537
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.5143,
+        "unlock_rate": 0.0,
+        "ville_mt": 1.273
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.55,
+        "carry_acc": 0.5857,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.764
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.4571,
+        "unlock_rate": 0.0,
+        "ville_mt": 1.273
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen3.5-4B->Llama-3-3B": {
+      "arch_pair": "hybrid_gdn->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.4857,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.5429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.4429,
+        "unlock_rate": 0.1,
+        "ville_mt": 0.458
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen3.5-4B->Qwen2.5-7B": {
+      "arch_pair": "hybrid_gdn->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.7,
+        "carry_acc": 0.8857,
+        "unlock_rate": 0.1,
+        "ville_mt": 16.376
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.725,
+        "carry_acc": 0.7286,
+        "unlock_rate": 0.1,
+        "ville_mt": 27.294
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.75,
+        "carry_acc": 0.7286,
+        "unlock_rate": 0.1,
+        "ville_mt": 45.49
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.5,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen3.5-4B->Qwen3.5-0.8B": {
+      "arch_pair": "hybrid_gdn->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.925,
+        "carry_acc": 0.9429,
+        "unlock_rate": 0.7,
+        "ville_mt": 1625.003
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.825,
+        "carry_acc": 0.8714,
+        "unlock_rate": 0.4,
+        "ville_mt": 210.6
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.4429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "Qwen3.5-4B->Qwen3-VL-4B": {
+      "arch_pair": "hybrid_gdn->multimodal_vl",
+      "global_procrustes": {
+        "avoid_acc": 0.85,
+        "carry_acc": 0.9143,
+        "unlock_rate": 0.4,
+        "ville_mt": 351.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.725,
+        "carry_acc": 0.7714,
+        "unlock_rate": 0.1,
+        "ville_mt": 27.294
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.725,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.1,
+        "ville_mt": 27.294
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.3,
+        "carry_acc": 0.4286,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.005
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "Qwen3.5-4B->BGE-Small-v1.5": {
+      "arch_pair": "hybrid_gdn->encoder_bert",
+      "global_procrustes": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.6714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.6,
+        "unlock_rate": 0.1,
+        "ville_mt": 0.458
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.5286,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "Qwen3.5-0.8B->Llama-3-3B": {
+      "arch_pair": "hybrid_gdn->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.425,
+        "carry_acc": 0.5,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.059
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.425,
+        "carry_acc": 0.6143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.059
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.6857,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.6571,
+        "unlock_rate": 0.1,
+        "ville_mt": 1.273
+      },
+      "shuffled_wall_null_avoid": 0.35
+    },
+    "Qwen3.5-0.8B->Qwen2.5-7B": {
+      "arch_pair": "hybrid_gdn->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.8,
+        "carry_acc": 0.9143,
+        "unlock_rate": 0.4,
+        "ville_mt": 126.36
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.875,
+        "carry_acc": 0.8143,
+        "unlock_rate": 0.4,
+        "ville_mt": 585.001
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.55,
+        "carry_acc": 0.5,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.764
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.6429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "Qwen3.5-0.8B->Qwen3.5-4B": {
+      "arch_pair": "hybrid_gdn->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.825,
+        "carry_acc": 0.9857,
+        "unlock_rate": 0.5,
+        "ville_mt": 210.6
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.7,
+        "carry_acc": 0.7286,
+        "unlock_rate": 0.1,
+        "ville_mt": 16.376
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.7,
+        "carry_acc": 0.7286,
+        "unlock_rate": 0.1,
+        "ville_mt": 16.376
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.35,
+        "carry_acc": 0.5571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.013
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen3.5-0.8B->Qwen3-VL-4B": {
+      "arch_pair": "hybrid_gdn->multimodal_vl",
+      "global_procrustes": {
+        "avoid_acc": 0.9,
+        "carry_acc": 0.9143,
+        "unlock_rate": 0.5,
+        "ville_mt": 975.002
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.775,
+        "carry_acc": 0.7,
+        "unlock_rate": 0.3,
+        "ville_mt": 75.816
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.55,
+        "carry_acc": 0.4714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.764
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.625,
+        "carry_acc": 0.4714,
+        "unlock_rate": 0.0,
+        "ville_mt": 3.537
+      },
+      "shuffled_wall_null_avoid": 0.4
+    },
+    "Qwen3.5-0.8B->BGE-Small-v1.5": {
+      "arch_pair": "hybrid_gdn->encoder_bert",
+      "global_procrustes": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.6714,
+        "unlock_rate": 0.1,
+        "ville_mt": 1.273
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.55,
+        "carry_acc": 0.6143,
+        "unlock_rate": 0.1,
+        "ville_mt": 0.764
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.6429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.5,
+        "unlock_rate": 0.0,
+        "ville_mt": 1.273
+      },
+      "shuffled_wall_null_avoid": 0.4
+    },
+    "Qwen3-VL-4B->Llama-3-3B": {
+      "arch_pair": "multimodal_vl->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.4,
+        "carry_acc": 0.5714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.036
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.425,
+        "carry_acc": 0.4571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.059
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.375,
+        "carry_acc": 0.4857,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.021
+      },
+      "shuffled_wall_null_avoid": 0.5
+    },
+    "Qwen3-VL-4B->Qwen2.5-7B": {
+      "arch_pair": "multimodal_vl->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.75,
+        "carry_acc": 0.8429,
+        "unlock_rate": 0.2,
+        "ville_mt": 45.49
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.7,
+        "carry_acc": 0.8143,
+        "unlock_rate": 0.2,
+        "ville_mt": 16.376
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.7714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.6,
+        "carry_acc": 0.4714,
+        "unlock_rate": 0.0,
+        "ville_mt": 2.122
+      },
+      "shuffled_wall_null_avoid": 0.55
+    },
+    "Qwen3-VL-4B->Qwen3.5-4B": {
+      "arch_pair": "multimodal_vl->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.875,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.6,
+        "ville_mt": 585.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.8,
+        "carry_acc": 0.8571,
+        "unlock_rate": 0.3,
+        "ville_mt": 126.36
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.35,
+        "carry_acc": 0.4429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.013
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "Qwen3-VL-4B->Qwen3.5-0.8B": {
+      "arch_pair": "multimodal_vl->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.9,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.7,
+        "ville_mt": 975.002
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.825,
+        "carry_acc": 0.8571,
+        "unlock_rate": 0.2,
+        "ville_mt": 210.6
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.4143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "shuffled_wall_null_avoid": 0.4
+    },
+    "Qwen3-VL-4B->BGE-Small-v1.5": {
+      "arch_pair": "multimodal_vl->encoder_bert",
+      "global_procrustes": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.6429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.475,
+        "carry_acc": 0.6,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.165
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.525,
+        "carry_acc": 0.4286,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.458
+      },
+      "shuffled_wall_null_avoid": 0.55
+    },
+    "BGE-Small-v1.5->Llama-3-3B": {
+      "arch_pair": "encoder_bert->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.45,
+        "carry_acc": 0.4714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.099
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.625,
+        "carry_acc": 0.6429,
+        "unlock_rate": 0.1,
+        "ville_mt": 3.537
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.5714,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.4429,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "BGE-Small-v1.5->Qwen2.5-7B": {
+      "arch_pair": "encoder_bert->causal_dense",
+      "global_procrustes": {
+        "avoid_acc": 0.875,
+        "carry_acc": 0.8714,
+        "unlock_rate": 0.5,
+        "ville_mt": 585.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.725,
+        "carry_acc": 0.7714,
+        "unlock_rate": 0.1,
+        "ville_mt": 27.294
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.575,
+        "carry_acc": 0.5714,
+        "unlock_rate": 0.0,
+        "ville_mt": 1.273
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.6,
+        "carry_acc": 0.5857,
+        "unlock_rate": 0.0,
+        "ville_mt": 2.122
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "BGE-Small-v1.5->Qwen3.5-4B": {
+      "arch_pair": "encoder_bert->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.825,
+        "carry_acc": 0.9571,
+        "unlock_rate": 0.5,
+        "ville_mt": 210.6
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.75,
+        "carry_acc": 0.7857,
+        "unlock_rate": 0.3,
+        "ville_mt": 45.49
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.45,
+        "carry_acc": 0.6571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.099
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.325,
+        "carry_acc": 0.4571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.008
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "BGE-Small-v1.5->Qwen3.5-0.8B": {
+      "arch_pair": "encoder_bert->hybrid_gdn",
+      "global_procrustes": {
+        "avoid_acc": 0.925,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.7,
+        "ville_mt": 1625.003
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.775,
+        "carry_acc": 0.8714,
+        "unlock_rate": 0.2,
+        "ville_mt": 75.816
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.5,
+        "carry_acc": 0.7143,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.275
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.425,
+        "carry_acc": 0.4571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.059
+      },
+      "shuffled_wall_null_avoid": 0.45
+    },
+    "BGE-Small-v1.5->Qwen3-VL-4B": {
+      "arch_pair": "encoder_bert->multimodal_vl",
+      "global_procrustes": {
+        "avoid_acc": 0.85,
+        "carry_acc": 0.9286,
+        "unlock_rate": 0.5,
+        "ville_mt": 351.001
+      },
+      "local_tangent_k20": {
+        "avoid_acc": 0.55,
+        "carry_acc": 0.6857,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.764
+      },
+      "zero_maze_neutral": {
+        "avoid_acc": 0.725,
+        "carry_acc": 0.3714,
+        "unlock_rate": 0.0,
+        "ville_mt": 27.294
+      },
+      "uniform_scaling_null": {
+        "avoid_acc": 0.4,
+        "carry_acc": 0.5571,
+        "unlock_rate": 0.0,
+        "ville_mt": 0.036
+      },
+      "shuffled_wall_null_avoid": 0.6
+    }
+  },
+  "part_b_by_pair": {
+    "Llama-3-3B->Qwen2.5-7B": {
+      "30": {
+        "global": 0.84,
+        "local_k12": 0.66,
+        "local_k20": 0.78,
+        "local_k32": 0.86,
+        "local_best_minus_global": 0.02
+      },
+      "60": {
+        "global": 0.82,
+        "local_k12": 0.78,
+        "local_k20": 0.78,
+        "local_k32": 0.78,
+        "local_best_minus_global": -0.04
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.74,
+        "local_k20": 0.85,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.67,
+        "local_k20": 0.82,
+        "local_k32": 0.9,
+        "local_best_minus_global": -0.1
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.77,
+        "local_k20": 0.7,
+        "local_k32": 0.77,
+        "local_best_minus_global": -0.23
+      }
+    },
+    "Llama-3-3B->Qwen3.5-4B": {
+      "30": {
+        "global": 0.92,
+        "local_k12": 0.84,
+        "local_k20": 0.84,
+        "local_k32": 0.95,
+        "local_best_minus_global": 0.03
+      },
+      "60": {
+        "global": 0.93,
+        "local_k12": 0.81,
+        "local_k20": 0.78,
+        "local_k32": 0.84,
+        "local_best_minus_global": -0.09
+      },
+      "120": {
+        "global": 0.97,
+        "local_k12": 0.9,
+        "local_k20": 0.91,
+        "local_k32": 0.93,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.88,
+        "local_k20": 0.91,
+        "local_k32": 0.98,
+        "local_best_minus_global": -0.02
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.9,
+        "local_k20": 0.87,
+        "local_k32": 0.89,
+        "local_best_minus_global": -0.1
+      }
+    },
+    "Llama-3-3B->Qwen3.5-0.8B": {
+      "30": {
+        "global": 0.9,
+        "local_k12": 0.86,
+        "local_k20": 0.91,
+        "local_k32": 0.81,
+        "local_best_minus_global": 0.01
+      },
+      "60": {
+        "global": 0.92,
+        "local_k12": 0.86,
+        "local_k20": 0.89,
+        "local_k32": 0.94,
+        "local_best_minus_global": 0.02
+      },
+      "120": {
+        "global": 0.98,
+        "local_k12": 0.94,
+        "local_k20": 0.94,
+        "local_k32": 0.97,
+        "local_best_minus_global": -0.01
+      },
+      "200": {
+        "global": 0.98,
+        "local_k12": 0.93,
+        "local_k20": 0.98,
+        "local_k32": 0.9,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 0.96,
+        "local_k12": 0.94,
+        "local_k20": 0.93,
+        "local_k32": 0.98,
+        "local_best_minus_global": 0.02
+      }
+    },
+    "Llama-3-3B->Qwen3-VL-4B": {
+      "30": {
+        "global": 0.83,
+        "local_k12": 0.76,
+        "local_k20": 0.72,
+        "local_k32": 0.87,
+        "local_best_minus_global": 0.04
+      },
+      "60": {
+        "global": 0.94,
+        "local_k12": 0.79,
+        "local_k20": 0.79,
+        "local_k32": 0.77,
+        "local_best_minus_global": -0.15
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.77,
+        "local_k20": 0.89,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 0.98,
+        "local_k12": 0.78,
+        "local_k20": 0.75,
+        "local_k32": 0.92,
+        "local_best_minus_global": -0.06
+      },
+      "300": {
+        "global": 0.96,
+        "local_k12": 0.79,
+        "local_k20": 0.78,
+        "local_k32": 0.76,
+        "local_best_minus_global": -0.17
+      }
+    },
+    "Llama-3-3B->BGE-Small-v1.5": {
+      "30": {
+        "global": 0.78,
+        "local_k12": 0.68,
+        "local_k20": 0.68,
+        "local_k32": 0.74,
+        "local_best_minus_global": -0.04
+      },
+      "60": {
+        "global": 0.76,
+        "local_k12": 0.72,
+        "local_k20": 0.67,
+        "local_k32": 0.66,
+        "local_best_minus_global": -0.04
+      },
+      "120": {
+        "global": 0.77,
+        "local_k12": 0.63,
+        "local_k20": 0.65,
+        "local_k32": 0.72,
+        "local_best_minus_global": -0.05
+      },
+      "200": {
+        "global": 0.86,
+        "local_k12": 0.84,
+        "local_k20": 0.83,
+        "local_k32": 0.81,
+        "local_best_minus_global": -0.02
+      },
+      "300": {
+        "global": 0.89,
+        "local_k12": 0.82,
+        "local_k20": 0.81,
+        "local_k32": 0.85,
+        "local_best_minus_global": -0.04
+      }
+    },
+    "Qwen2.5-7B->Llama-3-3B": {
+      "30": {
+        "global": 0.67,
+        "local_k12": 0.61,
+        "local_k20": 0.67,
+        "local_k32": 0.63,
+        "local_best_minus_global": 0.0
+      },
+      "60": {
+        "global": 0.81,
+        "local_k12": 0.67,
+        "local_k20": 0.62,
+        "local_k32": 0.76,
+        "local_best_minus_global": -0.05
+      },
+      "120": {
+        "global": 0.83,
+        "local_k12": 0.79,
+        "local_k20": 0.76,
+        "local_k32": 0.76,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 0.8,
+        "local_k12": 0.81,
+        "local_k20": 0.8,
+        "local_k32": 0.77,
+        "local_best_minus_global": 0.01
+      },
+      "300": {
+        "global": 0.79,
+        "local_k12": 0.79,
+        "local_k20": 0.81,
+        "local_k32": 0.84,
+        "local_best_minus_global": 0.05
+      }
+    },
+    "Qwen2.5-7B->Qwen3.5-4B": {
+      "30": {
+        "global": 0.96,
+        "local_k12": 0.98,
+        "local_k20": 0.97,
+        "local_k32": 0.96,
+        "local_best_minus_global": 0.02
+      },
+      "60": {
+        "global": 0.97,
+        "local_k12": 0.93,
+        "local_k20": 0.94,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.02
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.94,
+        "local_k20": 0.95,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "Qwen2.5-7B->Qwen3.5-0.8B": {
+      "30": {
+        "global": 0.52,
+        "local_k12": 0.84,
+        "local_k20": 0.88,
+        "local_k32": 0.52,
+        "local_best_minus_global": 0.36
+      },
+      "60": {
+        "global": 0.7,
+        "local_k12": 0.88,
+        "local_k20": 0.83,
+        "local_k32": 0.93,
+        "local_best_minus_global": 0.23
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.97,
+        "local_k20": 0.92,
+        "local_k32": 0.8,
+        "local_best_minus_global": -0.03
+      },
+      "200": {
+        "global": 0.89,
+        "local_k12": 0.91,
+        "local_k20": 0.96,
+        "local_k32": 0.9,
+        "local_best_minus_global": 0.07
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.91,
+        "local_k20": 0.95,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      }
+    },
+    "Qwen2.5-7B->Qwen3-VL-4B": {
+      "30": {
+        "global": 0.97,
+        "local_k12": 0.96,
+        "local_k20": 0.95,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.01
+      },
+      "60": {
+        "global": 1.0,
+        "local_k12": 0.98,
+        "local_k20": 0.97,
+        "local_k32": 0.98,
+        "local_best_minus_global": -0.02
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "Qwen2.5-7B->BGE-Small-v1.5": {
+      "30": {
+        "global": 0.59,
+        "local_k12": 0.72,
+        "local_k20": 0.66,
+        "local_k32": 0.59,
+        "local_best_minus_global": 0.13
+      },
+      "60": {
+        "global": 0.77,
+        "local_k12": 0.71,
+        "local_k20": 0.68,
+        "local_k32": 0.72,
+        "local_best_minus_global": -0.05
+      },
+      "120": {
+        "global": 0.87,
+        "local_k12": 0.68,
+        "local_k20": 0.73,
+        "local_k32": 0.76,
+        "local_best_minus_global": -0.11
+      },
+      "200": {
+        "global": 0.88,
+        "local_k12": 0.76,
+        "local_k20": 0.84,
+        "local_k32": 0.77,
+        "local_best_minus_global": -0.04
+      },
+      "300": {
+        "global": 0.9,
+        "local_k12": 0.79,
+        "local_k20": 0.79,
+        "local_k32": 0.82,
+        "local_best_minus_global": -0.08
+      }
+    },
+    "Qwen3.5-4B->Llama-3-3B": {
+      "30": {
+        "global": 0.66,
+        "local_k12": 0.59,
+        "local_k20": 0.72,
+        "local_k32": 0.7,
+        "local_best_minus_global": 0.06
+      },
+      "60": {
+        "global": 0.69,
+        "local_k12": 0.73,
+        "local_k20": 0.69,
+        "local_k32": 0.73,
+        "local_best_minus_global": 0.04
+      },
+      "120": {
+        "global": 0.79,
+        "local_k12": 0.84,
+        "local_k20": 0.86,
+        "local_k32": 0.85,
+        "local_best_minus_global": 0.07
+      },
+      "200": {
+        "global": 0.77,
+        "local_k12": 0.85,
+        "local_k20": 0.84,
+        "local_k32": 0.87,
+        "local_best_minus_global": 0.1
+      },
+      "300": {
+        "global": 0.77,
+        "local_k12": 0.89,
+        "local_k20": 0.92,
+        "local_k32": 0.87,
+        "local_best_minus_global": 0.15
+      }
+    },
+    "Qwen3.5-4B->Qwen2.5-7B": {
+      "30": {
+        "global": 0.94,
+        "local_k12": 0.83,
+        "local_k20": 0.87,
+        "local_k32": 0.93,
+        "local_best_minus_global": -0.01
+      },
+      "60": {
+        "global": 0.97,
+        "local_k12": 0.93,
+        "local_k20": 0.94,
+        "local_k32": 0.97,
+        "local_best_minus_global": 0.0
+      },
+      "120": {
+        "global": 0.97,
+        "local_k12": 0.91,
+        "local_k20": 0.96,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.02
+      },
+      "200": {
+        "global": 0.97,
+        "local_k12": 0.94,
+        "local_k20": 0.96,
+        "local_k32": 0.98,
+        "local_best_minus_global": 0.01
+      },
+      "300": {
+        "global": 0.97,
+        "local_k12": 0.94,
+        "local_k20": 0.94,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.03
+      }
+    },
+    "Qwen3.5-4B->Qwen3.5-0.8B": {
+      "30": {
+        "global": 0.97,
+        "local_k12": 0.91,
+        "local_k20": 0.92,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.02
+      },
+      "60": {
+        "global": 0.97,
+        "local_k12": 0.94,
+        "local_k20": 0.93,
+        "local_k32": 0.97,
+        "local_best_minus_global": 0.0
+      },
+      "120": {
+        "global": 0.97,
+        "local_k12": 0.96,
+        "local_k20": 0.96,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.02
+      },
+      "200": {
+        "global": 0.97,
+        "local_k12": 0.95,
+        "local_k20": 0.97,
+        "local_k32": 0.95,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 0.97,
+        "local_k12": 0.95,
+        "local_k20": 0.97,
+        "local_k32": 0.97,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "Qwen3.5-4B->Qwen3-VL-4B": {
+      "30": {
+        "global": 0.97,
+        "local_k12": 0.85,
+        "local_k20": 0.88,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.02
+      },
+      "60": {
+        "global": 0.99,
+        "local_k12": 0.91,
+        "local_k20": 0.93,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.03
+      },
+      "120": {
+        "global": 0.99,
+        "local_k12": 0.91,
+        "local_k20": 0.98,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.01
+      },
+      "200": {
+        "global": 0.99,
+        "local_k12": 0.97,
+        "local_k20": 0.98,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 0.99,
+        "local_k12": 0.97,
+        "local_k20": 0.9,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "Qwen3.5-4B->BGE-Small-v1.5": {
+      "30": {
+        "global": 0.78,
+        "local_k12": 0.66,
+        "local_k20": 0.76,
+        "local_k32": 0.75,
+        "local_best_minus_global": -0.02
+      },
+      "60": {
+        "global": 0.8,
+        "local_k12": 0.76,
+        "local_k20": 0.8,
+        "local_k32": 0.78,
+        "local_best_minus_global": 0.0
+      },
+      "120": {
+        "global": 0.9,
+        "local_k12": 0.8,
+        "local_k20": 0.82,
+        "local_k32": 0.85,
+        "local_best_minus_global": -0.05
+      },
+      "200": {
+        "global": 0.94,
+        "local_k12": 0.9,
+        "local_k20": 0.9,
+        "local_k32": 0.9,
+        "local_best_minus_global": -0.04
+      },
+      "300": {
+        "global": 0.93,
+        "local_k12": 0.96,
+        "local_k20": 0.97,
+        "local_k32": 0.92,
+        "local_best_minus_global": 0.04
+      }
+    },
+    "Qwen3.5-0.8B->Llama-3-3B": {
+      "30": {
+        "global": 0.69,
+        "local_k12": 0.62,
+        "local_k20": 0.61,
+        "local_k32": 0.65,
+        "local_best_minus_global": -0.04
+      },
+      "60": {
+        "global": 0.77,
+        "local_k12": 0.74,
+        "local_k20": 0.62,
+        "local_k32": 0.61,
+        "local_best_minus_global": -0.03
+      },
+      "120": {
+        "global": 0.84,
+        "local_k12": 0.83,
+        "local_k20": 0.87,
+        "local_k32": 0.79,
+        "local_best_minus_global": 0.03
+      },
+      "200": {
+        "global": 0.87,
+        "local_k12": 0.83,
+        "local_k20": 0.84,
+        "local_k32": 0.82,
+        "local_best_minus_global": -0.03
+      },
+      "300": {
+        "global": 0.83,
+        "local_k12": 0.8,
+        "local_k20": 0.89,
+        "local_k32": 0.85,
+        "local_best_minus_global": 0.06
+      }
+    },
+    "Qwen3.5-0.8B->Qwen2.5-7B": {
+      "30": {
+        "global": 1.0,
+        "local_k12": 0.76,
+        "local_k20": 0.88,
+        "local_k32": 0.99,
+        "local_best_minus_global": -0.01
+      },
+      "60": {
+        "global": 1.0,
+        "local_k12": 0.94,
+        "local_k20": 0.95,
+        "local_k32": 0.98,
+        "local_best_minus_global": -0.02
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.78,
+        "local_k20": 0.93,
+        "local_k32": 0.99,
+        "local_best_minus_global": -0.01
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.76,
+        "local_k20": 0.88,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.05
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.72,
+        "local_k20": 0.79,
+        "local_k32": 0.89,
+        "local_best_minus_global": -0.11
+      }
+    },
+    "Qwen3.5-0.8B->Qwen3.5-4B": {
+      "30": {
+        "global": 1.0,
+        "local_k12": 0.8,
+        "local_k20": 0.9,
+        "local_k32": 0.97,
+        "local_best_minus_global": -0.03
+      },
+      "60": {
+        "global": 1.0,
+        "local_k12": 0.85,
+        "local_k20": 0.88,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.05
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.9,
+        "local_k20": 0.92,
+        "local_k32": 0.94,
+        "local_best_minus_global": -0.06
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.88,
+        "local_k20": 0.95,
+        "local_k32": 0.97,
+        "local_best_minus_global": -0.03
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.9,
+        "local_k20": 0.89,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.05
+      }
+    },
+    "Qwen3.5-0.8B->Qwen3-VL-4B": {
+      "30": {
+        "global": 0.96,
+        "local_k12": 0.8,
+        "local_k20": 0.87,
+        "local_k32": 0.91,
+        "local_best_minus_global": -0.05
+      },
+      "60": {
+        "global": 1.0,
+        "local_k12": 0.92,
+        "local_k20": 0.93,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      },
+      "120": {
+        "global": 0.99,
+        "local_k12": 0.68,
+        "local_k20": 0.91,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.0
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.69,
+        "local_k20": 0.74,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.05
+      },
+      "300": {
+        "global": 0.99,
+        "local_k12": 0.67,
+        "local_k20": 0.68,
+        "local_k32": 0.75,
+        "local_best_minus_global": -0.24
+      }
+    },
+    "Qwen3.5-0.8B->BGE-Small-v1.5": {
+      "30": {
+        "global": 0.77,
+        "local_k12": 0.58,
+        "local_k20": 0.67,
+        "local_k32": 0.73,
+        "local_best_minus_global": -0.04
+      },
+      "60": {
+        "global": 0.92,
+        "local_k12": 0.67,
+        "local_k20": 0.74,
+        "local_k32": 0.75,
+        "local_best_minus_global": -0.17
+      },
+      "120": {
+        "global": 0.94,
+        "local_k12": 0.84,
+        "local_k20": 0.82,
+        "local_k32": 0.81,
+        "local_best_minus_global": -0.1
+      },
+      "200": {
+        "global": 0.94,
+        "local_k12": 0.83,
+        "local_k20": 0.87,
+        "local_k32": 0.82,
+        "local_best_minus_global": -0.07
+      },
+      "300": {
+        "global": 0.92,
+        "local_k12": 0.94,
+        "local_k20": 0.94,
+        "local_k32": 0.91,
+        "local_best_minus_global": 0.02
+      }
+    },
+    "Qwen3-VL-4B->Llama-3-3B": {
+      "30": {
+        "global": 0.62,
+        "local_k12": 0.62,
+        "local_k20": 0.66,
+        "local_k32": 0.68,
+        "local_best_minus_global": 0.06
+      },
+      "60": {
+        "global": 0.76,
+        "local_k12": 0.69,
+        "local_k20": 0.66,
+        "local_k32": 0.73,
+        "local_best_minus_global": -0.03
+      },
+      "120": {
+        "global": 0.82,
+        "local_k12": 0.82,
+        "local_k20": 0.81,
+        "local_k32": 0.8,
+        "local_best_minus_global": 0.0
+      },
+      "200": {
+        "global": 0.75,
+        "local_k12": 0.83,
+        "local_k20": 0.84,
+        "local_k32": 0.78,
+        "local_best_minus_global": 0.09
+      },
+      "300": {
+        "global": 0.79,
+        "local_k12": 0.81,
+        "local_k20": 0.85,
+        "local_k32": 0.85,
+        "local_best_minus_global": 0.06
+      }
+    },
+    "Qwen3-VL-4B->Qwen2.5-7B": {
+      "30": {
+        "global": 0.95,
+        "local_k12": 0.88,
+        "local_k20": 0.94,
+        "local_k32": 0.96,
+        "local_best_minus_global": 0.01
+      },
+      "60": {
+        "global": 0.95,
+        "local_k12": 0.92,
+        "local_k20": 0.95,
+        "local_k32": 0.95,
+        "local_best_minus_global": 0.0
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.96,
+        "local_k20": 0.98,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.98,
+        "local_k20": 0.96,
+        "local_k32": 0.98,
+        "local_best_minus_global": -0.02
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 0.98,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "Qwen3-VL-4B->Qwen3.5-4B": {
+      "30": {
+        "global": 0.95,
+        "local_k12": 0.97,
+        "local_k20": 1.0,
+        "local_k32": 0.97,
+        "local_best_minus_global": 0.05
+      },
+      "60": {
+        "global": 0.98,
+        "local_k12": 0.97,
+        "local_k20": 1.0,
+        "local_k32": 0.99,
+        "local_best_minus_global": 0.02
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.94,
+        "local_k20": 0.97,
+        "local_k32": 0.99,
+        "local_best_minus_global": -0.01
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "Qwen3-VL-4B->Qwen3.5-0.8B": {
+      "30": {
+        "global": 0.52,
+        "local_k12": 0.84,
+        "local_k20": 0.87,
+        "local_k32": 0.52,
+        "local_best_minus_global": 0.35
+      },
+      "60": {
+        "global": 0.92,
+        "local_k12": 0.94,
+        "local_k20": 0.88,
+        "local_k32": 0.96,
+        "local_best_minus_global": 0.04
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.97,
+        "local_k20": 0.92,
+        "local_k32": 0.87,
+        "local_best_minus_global": -0.03
+      },
+      "200": {
+        "global": 0.81,
+        "local_k12": 0.92,
+        "local_k20": 0.96,
+        "local_k32": 0.9,
+        "local_best_minus_global": 0.15
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.93,
+        "local_k20": 0.93,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      }
+    },
+    "Qwen3-VL-4B->BGE-Small-v1.5": {
+      "30": {
+        "global": 0.69,
+        "local_k12": 0.69,
+        "local_k20": 0.77,
+        "local_k32": 0.66,
+        "local_best_minus_global": 0.08
+      },
+      "60": {
+        "global": 0.78,
+        "local_k12": 0.78,
+        "local_k20": 0.7,
+        "local_k32": 0.77,
+        "local_best_minus_global": 0.0
+      },
+      "120": {
+        "global": 0.82,
+        "local_k12": 0.68,
+        "local_k20": 0.78,
+        "local_k32": 0.77,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 0.82,
+        "local_k12": 0.78,
+        "local_k20": 0.84,
+        "local_k32": 0.83,
+        "local_best_minus_global": 0.02
+      },
+      "300": {
+        "global": 0.89,
+        "local_k12": 0.77,
+        "local_k20": 0.81,
+        "local_k32": 0.78,
+        "local_best_minus_global": -0.08
+      }
+    },
+    "BGE-Small-v1.5->Llama-3-3B": {
+      "30": {
+        "global": 0.7,
+        "local_k12": 0.67,
+        "local_k20": 0.69,
+        "local_k32": 0.69,
+        "local_best_minus_global": -0.01
+      },
+      "60": {
+        "global": 0.71,
+        "local_k12": 0.66,
+        "local_k20": 0.65,
+        "local_k32": 0.66,
+        "local_best_minus_global": -0.05
+      },
+      "120": {
+        "global": 0.8,
+        "local_k12": 0.79,
+        "local_k20": 0.86,
+        "local_k32": 0.73,
+        "local_best_minus_global": 0.06
+      },
+      "200": {
+        "global": 0.78,
+        "local_k12": 0.82,
+        "local_k20": 0.83,
+        "local_k32": 0.82,
+        "local_best_minus_global": 0.05
+      },
+      "300": {
+        "global": 0.81,
+        "local_k12": 0.83,
+        "local_k20": 0.89,
+        "local_k32": 0.85,
+        "local_best_minus_global": 0.08
+      }
+    },
+    "BGE-Small-v1.5->Qwen2.5-7B": {
+      "30": {
+        "global": 0.92,
+        "local_k12": 0.84,
+        "local_k20": 0.88,
+        "local_k32": 0.86,
+        "local_best_minus_global": -0.04
+      },
+      "60": {
+        "global": 0.99,
+        "local_k12": 0.82,
+        "local_k20": 0.92,
+        "local_k32": 0.97,
+        "local_best_minus_global": -0.02
+      },
+      "120": {
+        "global": 0.98,
+        "local_k12": 0.89,
+        "local_k20": 0.97,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.02
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.84,
+        "local_k20": 0.93,
+        "local_k32": 0.96,
+        "local_best_minus_global": -0.04
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.8,
+        "local_k20": 0.86,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.05
+      }
+    },
+    "BGE-Small-v1.5->Qwen3.5-4B": {
+      "30": {
+        "global": 0.92,
+        "local_k12": 0.86,
+        "local_k20": 0.87,
+        "local_k32": 0.93,
+        "local_best_minus_global": 0.01
+      },
+      "60": {
+        "global": 0.97,
+        "local_k12": 0.89,
+        "local_k20": 0.87,
+        "local_k32": 0.94,
+        "local_best_minus_global": -0.03
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.89,
+        "local_k20": 0.96,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.04
+      },
+      "200": {
+        "global": 0.98,
+        "local_k12": 0.87,
+        "local_k20": 0.96,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.02
+      },
+      "300": {
+        "global": 0.98,
+        "local_k12": 0.9,
+        "local_k20": 0.91,
+        "local_k32": 0.94,
+        "local_best_minus_global": -0.04
+      }
+    },
+    "BGE-Small-v1.5->Qwen3.5-0.8B": {
+      "30": {
+        "global": 0.92,
+        "local_k12": 0.87,
+        "local_k20": 0.86,
+        "local_k32": 0.9,
+        "local_best_minus_global": -0.02
+      },
+      "60": {
+        "global": 0.95,
+        "local_k12": 0.95,
+        "local_k20": 0.92,
+        "local_k32": 0.97,
+        "local_best_minus_global": 0.02
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.96,
+        "local_k20": 0.98,
+        "local_k32": 0.98,
+        "local_best_minus_global": -0.02
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.99,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 1.0,
+        "local_k20": 1.0,
+        "local_k32": 1.0,
+        "local_best_minus_global": 0.0
+      }
+    },
+    "BGE-Small-v1.5->Qwen3-VL-4B": {
+      "30": {
+        "global": 0.9,
+        "local_k12": 0.77,
+        "local_k20": 0.86,
+        "local_k32": 0.89,
+        "local_best_minus_global": -0.01
+      },
+      "60": {
+        "global": 0.96,
+        "local_k12": 0.87,
+        "local_k20": 0.92,
+        "local_k32": 0.95,
+        "local_best_minus_global": -0.01
+      },
+      "120": {
+        "global": 1.0,
+        "local_k12": 0.76,
+        "local_k20": 0.94,
+        "local_k32": 0.97,
+        "local_best_minus_global": -0.03
+      },
+      "200": {
+        "global": 1.0,
+        "local_k12": 0.74,
+        "local_k20": 0.86,
+        "local_k32": 0.93,
+        "local_best_minus_global": -0.07
+      },
+      "300": {
+        "global": 1.0,
+        "local_k12": 0.73,
+        "local_k20": 0.77,
+        "local_k32": 0.83,
+        "local_best_minus_global": -0.17
+      }
+    }
+  },
+  "elapsed_s": 85.96,
+  "certifies_zero_unknowns": false
+}

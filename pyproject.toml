@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77.0.3,<82"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pc-xarch-procrustes-transfer"
+version = "0.1.0"
+description = "Cross-architecture orthogonal Procrustes transfer corridor, caveat seams, Plato's Compass overlap bridge, and prospective steering/diphthong falsifiers."
+requires-python = ">=3.10"
+readme = "README.md"
+license = "LicenseRef-Apache-2.0-WITH-MITNC-1.0"
+license-files = ["LICENSE", "NOTICE.md"]
+dependencies = []
+
+[tool.setuptools]
+packages = ["pc_xarch_procrustes"]
+
+[project.scripts]
+pc-xarch-procrustes = "pc_xarch_procrustes.cli:main"

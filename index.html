@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PC-XARCH-PROCRUSTES-TRANSFER | Corridor, Seams &amp; Compass Bridge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1160px;padding:1.25rem 2rem 3rem;background:#f7f6ef;color:#142f35;font:15.5px/1.52 system-ui,sans-serif}
+nav,header,.line,.controls{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav{border-bottom:1px solid #ccd5cb;padding-bottom:.8rem}
+header{padding:.75rem 0 1.4rem}
+h1,h2{margin:0;font-family:Georgia,serif;font-weight:400;letter-spacing:-.025em}
+h1{font-size:2.6rem;line-height:1.1}h2{font-size:1.55rem;margin:.25rem 0 .6rem}
+p{margin:.4rem 0;max-width:74ch}.small{font-size:.86rem;color:#486064}
+a{color:#00685e;text-underline-offset:3px}
+.eyebrow{color:#086450;font:600 .75rem/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:1.1rem;margin:1rem 0}
+.card{border:1px solid #bdcbc3;border-radius:14px;background:#fffefa;padding:1.15rem 1.3rem}
+.dark{background:#102c35;color:#eff7ed;border-color:#264952}
+.dark .eyebrow{color:#aaded1}.dark .small{color:#b7d1d6}
+table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{padding:.42rem .45rem;border:1px solid #d5dfd7;text-align:center}
+th{background:#edf2ec;font-weight:600}
+.t-cell{background:#ddf3e4;color:#0b4f2f;font-weight:600}
+.f-cell{background:#fbe1dd;color:#7f1d1d;font-weight:600}
+.u-cell{background:#f3ecd2;color:#6c520a;font-weight:600}
+.d-cell{background:#eceee9;color:#647578}
+select,input,button{font:inherit;accent-color:#0a6e60}
+select,button{background:#fff;border:1px solid #9db6af;color:#124740;border-radius:7px;padding:.35rem .6rem}
+input[type=range]{width:100%;margin:.25rem 0 .8rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem .75rem;margin:.7rem 0;border-block:1px solid #35565f;padding:.65rem 0}
+dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.hold{color:#ffcf85}.ok{color:#beefad}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}h1{font-size:2rem}}
+</style>
+<nav><div class="eyebrow">Atlas Research / Offline S=0 Diagnostic</div><a href="README.md">README &amp; caveats</a></nav>
+<header>
+  <div>
+    <h1>PC-XARCH-PROCRUSTES-TRANSFER</h1>
+    <p>Sole conditional Cantorian survivor from <code>invisible-keys-v1.0.7</code> (<code>p=1/1001</code>, Holm <code>1/91</code>, <code>0/6</code> diphthongs): corridor <strong>T</strong> in Qwen recipients, recipient seam <strong>B</strong> on Llama-3-3B / BGE, and a <strong>30/30</strong> multi-step unlock cliff.</p>
+  </div>
+</header>
+
+<section class="card">
+  <div class="controls">
+    <div><div class="eyebrow">W10-11M-v2 Live-Silicon Retrospective Matrix (6 Models x 30 Directed Pairs)</div><h2>Corridor T vs Recipient Void F vs Multi-Step Unlock Cliff</h2></div>
+    <label>Metric view:
+      <select id="metricSel">
+        <option value="margin">1-Step Avoid Margin (Procrustes - max null)</option>
+        <option value="avoid">1-Step Avoid Accuracy</option>
+        <option value="unlock">Multi-Step Compositional Unlock (30/30 cliff)</option>
+        <option value="ville">Ville M_t (threshold >= 20)</option>
+      </select>
+    </label>
+  </div>
+  <div id="matrixWrap" style="overflow-x:auto;margin-top:.75rem"></div>
+  <p class="small">Diagonal cells (<code>A-&gt;A</code>, <code>B-&gt;B</code>) were unmeasured in retrospective W10-11M-v2 and are mandatory in prospective <code>PDK-DARK-07</code>. <code>retrospective_replay=true</code>, <code>prospective_blind_confirmation=false</code>, <code>live_activation=false</code>.</p>
+</section>
+
+<div class="grid2">
+  <section class="card dark">
+    <div class="eyebrow">Plato's Compass Overlap Bridge (platos_compass.v1)</div>
+    <h2>Why a 1-Step Chord Cannot Certify Multi-Step Steering</h2>
+    <p class="small">Inspect the exact <code>BatonPair</code> abstention law: set curvature bound <code>M=0</code> vs <code>M=4000</code> or hide the center to see how <code>heading_deg</code> withholds automatically.</p>
+    <div class="line"><label for="a1">Left arm / Anchor 1 (bp)</label><output id="a1v"></output></div>
+    <input type="range" id="a1" min="0" max="10000" step="100" value="5200">
+    <div class="line"><label for="mid">Center / Static Midpoint (bp)</label><output id="midv"></output></div>
+    <input type="range" id="mid" min="0" max="10000" step="100" value="5100">
+    <div class="line"><label for="a2">Right arm / Anchor 2 (bp)</label><output id="a2v"></output></div>
+    <input type="range" id="a2" min="0" max="10000" step="100" value="8400">
+    <div class="line"><label for="curv">Curvature bound M (ticks/unit^2)</label><output id="curvv"></output></div>
+    <input type="range" id="curv" min="0" max="6000" step="200" value="0">
+    <div class="controls">
+      <label><input type="checkbox" id="hasCenter" checked> Center measured</label>
+      <label><input type="checkbox" id="hasBound"> Independent bound M supplied</label>
+    </div>
+    <dl>
+      <dt>Sideways / directed glide slope</dt><dd id="sideOut"></dd>
+      <dt>Forward / midpoint curvature slope</dt><dd id="frontOut"></dd>
+      <dt>Compass decision</dt><dd id="verdictOut"></dd>
+      <dt>Reason</dt><dd id="reasonOut"></dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="eyebrow">Three-Axis Separation (No Immediate Market Payback Gate)</div>
+    <h2>Confidence, Scarcity &amp; Unlock Potential</h2>
+    <table>
+      <thead><tr><th>Axis</th><th>Retrospective Value</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Confidence</strong></td><td>F1 <code>1/1001</code>, Holm <code>1/91</code>, LOCO <code>4/6</code>, 15-sub LSO <code>6/6</code></td><td class="u-cell">Conditional</td></tr>
+        <tr><td><strong>Scarcity</strong></td><td><code>1/11</code> Cantorians, <code>0/6</code> Diphthongs, <code>2/6</code> target voids</td><td class="u-cell">Narrow</td></tr>
+        <tr><td><strong>Unlock Potential</strong></td><td>Zero-word cross-paradigm steering (<code>PDK-DARK-07</code>)</td><td class="u-cell">Unverified U</td></tr>
+      </tbody>
+    </table>
+    <div class="eyebrow" style="margin-top:1rem">Part B N_k* Anchor Budget Crossover (30 Pairs)</div>
+    <table>
+      <thead><tr><th>Anchors N</th><th>Global O(d)</th><th>Best Local kNN</th><th>Global - Local</th></tr></thead>
+      <tbody>
+        <tr><td>30</td><td>0.8270</td><td>0.8557</td><td class="f-cell">-0.0287</td></tr>
+        <tr><td>60</td><td>0.8900</td><td>0.8723</td><td class="t-cell">+0.0177</td></tr>
+        <tr><td>120</td><td>0.9410</td><td>0.9163</td><td class="t-cell">+0.0247</td></tr>
+        <tr><td>200</td><td>0.9327</td><td>0.9173</td><td class="t-cell">+0.0153</td></tr>
+        <tr><td>300</td><td>0.9447</td><td>0.9137</td><td class="t-cell">+0.0310</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+<footer class="small">Offline single-file diagnostic. Zero network calls. <code>certifies_zero_unknowns=false</code>, <code>live_activation=false</code>.</footer>
+
+<script>
+const MODELS=["BGE-Small-v1.5","Llama-3-3B","Qwen2.5-7B","Qwen3-VL-4B","Qwen3.5-0.8B","Qwen3.5-4B"];
+const PAIRS={
+ "BGE-Small-v1.5->Llama-3-3B":{a:.55,m:-.05,u:.1,v:1.106},
+ "BGE-Small-v1.5->Qwen2.5-7B":{a:.925,m:.275,u:.5,v:5028.7},
+ "BGE-Small-v1.5->Qwen3-VL-4B":{a:.875,m:.225,u:.3,v:603.4},
+ "BGE-Small-v1.5->Qwen3.5-0.8B":{a:.85,m:.275,u:.4,v:217.2},
+ "BGE-Small-v1.5->Qwen3.5-4B":{a:.825,m:.15,u:.5,v:78.2},
+ "Llama-3-3B->BGE-Small-v1.5":{a:.55,m:-.05,u:.0,v:1.106},
+ "Llama-3-3B->Qwen2.5-7B":{a:.775,m:.15,u:.1,v:75.816},
+ "Llama-3-3B->Qwen3-VL-4B":{a:.875,m:.275,u:.5,v:603.4},
+ "Llama-3-3B->Qwen3.5-0.8B":{a:.85,m:.25,u:.4,v:217.2},
+ "Llama-3-3B->Qwen3.5-4B":{a:.925,m:.3,u:.5,v:5028.7},
+ "Qwen2.5-7B->BGE-Small-v1.5":{a:.6,m:.05,u:.1,v:3.072},
+ "Qwen2.5-7B->Llama-3-3B":{a:.475,m:-.1,u:.0,v:.208},
+ "Qwen2.5-7B->Qwen3-VL-4B":{a:.875,m:.3,u:.5,v:603.4},
+ "Qwen2.5-7B->Qwen3.5-0.8B":{a:.85,m:.225,u:.5,v:217.2},
+ "Qwen2.5-7B->Qwen3.5-4B":{a:.875,m:.275,u:.6,v:603.4},
+ "Qwen3-VL-4B->BGE-Small-v1.5":{a:.5,m:-.05,u:.0,v:.398},
+ "Qwen3-VL-4B->Llama-3-3B":{a:.5,m:-.075,u:.0,v:.398},
+ "Qwen3-VL-4B->Qwen2.5-7B":{a:.875,m:.25,u:.5,v:603.4},
+ "Qwen3-VL-4B->Qwen3.5-0.8B":{a:.85,m:.275,u:.4,v:217.2},
+ "Qwen3-VL-4B->Qwen3.5-4B":{a:.85,m:.25,u:.5,v:217.2},
+ "Qwen3.5-0.8B->BGE-Small-v1.5":{a:.525,m:0.0,u:.0,v:.664},
+ "Qwen3.5-0.8B->Llama-3-3B":{a:.475,m:-.075,u:.0,v:.208},
+ "Qwen3.5-0.8B->Qwen2.5-7B":{a:.725,m:.125,u:.1,v:10.1},
+ "Qwen3.5-0.8B->Qwen3-VL-4B":{a:.825,m:.275,u:.6,v:78.2},
+ "Qwen3.5-0.8B->Qwen3.5-4B":{a:.825,m:.25,u:.5,v:78.2},
+ "Qwen3.5-4B->BGE-Small-v1.5":{a:.55,m:0.0,u:.0,v:1.106},
+ "Qwen3.5-4B->Llama-3-3B":{a:.45,m:-.1,u:.0,v:.125},
+ "Qwen3.5-4B->Qwen2.5-7B":{a:.875,m:.225,u:.6,v:603.4},
+ "Qwen3.5-4B->Qwen3-VL-4B":{a:.875,m:.275,u:.5,v:603.4},
+ "Qwen3.5-4B->Qwen3.5-0.8B":{a:.875,m:.275,u:.7,v:603.4}
+};
+function renderMatrix(){
+  const mode=document.getElementById("metricSel").value;
+  let html="<table><thead><tr><th>Donor \\ Recipient</th>"+MODELS.map(m=>"<th>"+m+"</th>").join("")+"</tr></thead><tbody>";
+  for(const s of MODELS){
+    html+="<tr><th>"+s+"</th>";
+    for(const d of MODELS){
+      if(s===d){html+="<td class='d-cell'>diag U</td>";continue;}
+      const p=PAIRS[s+"->"+d];
+      let txt="",cls="u-cell";
+      if(mode==="margin"){txt=(p.m>=0?"+":"")+p.m.toFixed(3);cls=p.m>0?"t-cell":p.m<0?"f-cell":"u-cell";}
+      else if(mode==="avoid"){txt=p.a.toFixed(3);cls=p.a>=0.7?"t-cell":p.a<0.55?"f-cell":"u-cell";}
+      else if(mode==="unlock"){txt=p.u.toFixed(2);cls=p.u>=0.5?"u-cell":"f-cell";}
+      else{txt=p.v>=20?p.v.toFixed(1):p.v.toFixed(2);cls=p.v>=20?"t-cell":"f-cell";}
+      html+="<td class='"+cls+"'>"+txt+"</td>";
+    }
+    html+="</tr>";
+  }
+  html+="</tbody></table>";
+  document.getElementById("matrixWrap").innerHTML=html;
+}
+function updateCompass(){
+  const l=+document.getElementById("a1").value,c=+document.getElementById("mid").value,r=+document.getElementById("a2").value,M=+document.getElementById("curv").value;
+  const hasC=document.getElementById("hasCenter").checked,hasB=document.getElementById("hasBound").checked;
+  document.getElementById("a1v").textContent=l;document.getElementById("midv").textContent=c;document.getElementById("a2v").textContent=r;document.getElementById("curvv").textContent=M;
+  const h=1.0,w=1.0; // radius=sqrt(2), opening=90 deg
+  const side=(r-l)/(2*w),front=hasC?(l+r-2*c)/(2*h):null;
+  document.getElementById("sideOut").textContent=side.toFixed(1)+" bp/u";
+  document.getElementById("frontOut").textContent=front===null?"Unavailable":front.toFixed(1)+" bp/u";
+  let reason="",heading=null;
+  if(!hasC){reason="missing_center";}
+  else if(!hasB){reason="secants_only";}
+  else{
+    const rem=M*2/2; // M*r^2/2 with r^2=2
+    const g0=front-rem,g1=front+rem,h0=side-rem,h1=side+rem;
+    if(g0<=0&&0<=g1&&h0<=0&&0<=h1){reason="zero_in_box";}
+    else{
+      const x=(g0+g1)/2,y=(h0+h1)/2;
+      const u=Math.min(x*g0,x*g1),v=Math.min(y*h0,y*h1);
+      if(u+v<=1e-9){reason="uncertain_orientation";}
+      else{reason="conditional_2d";heading=(Math.atan2(y,x)*180/Math.PI).toFixed(2)+" deg";}
+    }
+  }
+  const vo=document.getElementById("verdictOut");
+  vo.textContent=heading===null?"Heading withheld":heading;
+  vo.className=heading===null?"hold":"ok";
+  document.getElementById("reasonOut").textContent=reason;
+}
+document.getElementById("metricSel").onchange=renderMatrix;
+for(const id of ["a1","mid","a2","curv","hasCenter","hasBound"]){document.getElementById(id).oninput=updateCompass;}
+renderMatrix();updateCompass();
+</script>
+</html>
