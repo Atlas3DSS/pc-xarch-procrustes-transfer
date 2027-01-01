@@ -9,8 +9,10 @@
   "v2_protocol_distinct_from_v1_0_7_dark_07": true,
   "h4_definition": "single_prompt_four_label_joint_correctness_NOT_sequential_rollout",
   "raw_superiority_claimed": false,
+  "readout_shift_only_v1_attribution_claimed": false,
   "blanket_diagonal_pass_claimed": false,
   "all_arm_realized_rank_equality_certified": false,
+  "causal_or_withdrawal_intervention_tested": false,
   "provenance_sha256": {
     "v1_prereg_sha256": "85c061f07200bbbe8a3bd674326de19afecfbf34fe35ee726a21f76f10d38ab0",
     "v1_dataset_text_sha256": "e997c8d33aa86dfd75f270c83f3ce330dddc92ae135ebf415d8b11206568d945",
@@ -1495,6 +1497,5 @@
       }
     ]
   },
-  "causal_intervention_tested": false,
   "sequential_multiturn_rollout_tested": false
 }

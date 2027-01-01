@@ -1,17 +1,23 @@
 """Offline S=0 verifier for the PDK-DARK-07 prospective live-silicon v1 & v2 public aggregate addendum.
 
-Loads the packaged aggregate JSON (zero raw text, zero private custody artifacts,
-zero network calls), verifies its exact SHA-256 digest and strict JSON invariants,
-independently recomputes every survivor count, horizon panel count, full ledger
-denominator, worst single-split survivor delta, 4-survivor mean aligned accuracy,
-strict unique-model diagonal floor breakdown, and explicit epistemic non-claim flags.
+Default API and CLI calls run in pinned mode (`verify_sha256=True`), binding the
+packaged JSON byte-for-byte to `PROSPECTIVE_ADDENDUM_SHA256_EXPECTED`. Calling
+`load_pdk_dark_07_addendum(..., verify_sha256=False)` or
+`audit_prospective_v1_v2_addendum(..., verify_sha256=False)` is an explicit
+opt-out structural audit mode that still enforces full keyed-grid uniqueness,
+literal booleans, finite bounded numbers, exact derived horizon clears/verdicts,
+exact ledgers, unique model x norm diagonal floors, pinned unobservable source
+digests/calibration cells/miss splits, and exact raw-witness inequality.
 """
 
 from __future__ import annotations
 
+from fractions import Fraction
 from importlib import resources
 import json
+import math
 from pathlib import Path
+import re
 from statistics import mean
 from typing import Any
 
@@ -22,14 +28,182 @@ DEFAULT_ADDENDUM_PATH = (
     PKG_DIR / "data" / "pdk_dark_07_prospective_v1_v2_aggregate.json"
 )
 PROSPECTIVE_ADDENDUM_SHA256_EXPECTED = (
-    "8d17a8fe60c891a9b76050491d2fc50250805d0a0a269c884e1c84369e44a8c2"
+    "7f7f8dbf0fdf05e1032f877168bc9b1b370d514077ca299d0f00fec03b112fe4"
 )
 
+EXPECTED_MODELS: tuple[str, ...] = (
+    "Qwen3.5-0.8B",
+    "Qwen3.5-4B",
+    "Llama-3.2-3B",
+    "BGE-Small-v1.5",
+)
+EXPECTED_PAIR_MODELS: dict[str, tuple[str, str]] = {
+    "qwen08b_vs_bge": ("Qwen3.5-0.8B", "BGE-Small-v1.5"),
+    "qwen08b_vs_llama3b": ("Qwen3.5-0.8B", "Llama-3.2-3B"),
+    "qwen4b_vs_bge": ("Qwen3.5-4B", "BGE-Small-v1.5"),
+    "qwen4b_vs_llama3b": ("Qwen3.5-4B", "Llama-3.2-3B"),
+}
+EXPECTED_TRACKS: tuple[str, ...] = ("rep_midlayer", "mid_all_tok_inj")
+EXPECTED_NORMS: tuple[str, ...] = ("raw", "rms_norm", "zscore_diag")
 
-def _require_literal_bool(doc: dict[str, Any], key: str, expected: bool) -> None:
-    val = doc.get(key)
-    if type(val) is not bool or val is not expected:
-        raise ValueError(f"EPISTEMIC_FLAG_VIOLATION:{key}={val!r}:expected={expected!r}")
+EXPECTED_H4_DEFINITION = (
+    "single_prompt_four_label_joint_correctness_NOT_sequential_rollout"
+)
+EXPECTED_V1_VERDICT = "SCOPED_NOGO_PIPELINE_CONTROL_FAILURE"
+EXPECTED_V1_NOTE = (
+    "0/8 normalized confirmation arms qualified; all 4 diagonal self-probes failed floor under "
+    "single-token neutral-prompt mid-layer replacement + native readout (normalized H1 mean deltas: "
+    "Qwen3.5-0.8B +104.06 bp RMS / +26.06 bp zscore; Qwen3.5-4B, Llama-3.2-3B, BGE-Small-v1.5 0.00 bp vs null). "
+    "Mechanistic attribution and general transfer verdict withheld."
+)
+EXPECTED_V2_ELIGIBLE_CLAIM = "SCOPED_B_CONDITIONAL_REPRESENTATION_TRANSFER_ONLY"
+EXPECTED_REALIZED_RANK_CAVEAT = (
+    "Aligned Procrustes arms logged targeted active rank 303 across all 24 normalized arms; "
+    "shuffled baseline uses min(r_active, r_s). Exact all-arm realized-rank equality is withheld."
+)
+
+EXPECTED_PROVENANCE_SHA256: dict[str, str] = {
+    "v1_prereg_sha256": "85c061f07200bbbe8a3bd674326de19afecfbf34fe35ee726a21f76f10d38ab0",
+    "v1_dataset_text_sha256": "e997c8d33aa86dfd75f270c83f3ce330dddc92ae135ebf415d8b11206568d945",
+    "v1_results_sha256": "4b38c819f03d2ef89df889c3089d7786d0c11771759ce877fbfaaa04289f3642",
+    "v1_bundle_sha256sums_sha256": "6021d3dffad3032204faa9e1e41c01b61ce4e7fdab323c18d5bdfa1417a3d47a",
+    "v2_prereg_sha256": "b614ec72730ffd7243bce7c42174478f8978d2d57e0e9580b817acb5e9d584cd",
+    "v2_dataset_text_sha256": "2571f7347aea2be35a07fe031e2c25a871e5d163cb5652c09668c1b803ffe9c9",
+    "v2_results_sha256": "85b1b0b20192ac51c1a7640b34e64f85473800d2c9043b57b46ac612d71996d7",
+    "v2_raw_per_split_evidence_sha256": "9ca2f6048e1200f9b2f6b5c942e30d93667085549c5376e6217f8cc17edead9e",
+    "v2_calibration_diag_sha256": "cd6a7c49d7eebcc18489f5c58bfdec03858559fb25414a51a6ae7d8113b17b14",
+    "v2_bundle_sha256sums_sha256": "fefeadbf0076b8bd154409117481b08d0a8904e5cdb98a84a89849dd7dc7d5ba",
+}
+
+EXPECTED_CALIBRATION_18_CELLS: dict[str, dict[str, int]] = {
+    "BGE-Small-v1.5": {
+        "native_final_dev_h1_bp": 7500,
+        "rep_midlayer_dev_h1_bp": 7656,
+        "mid_1tok_neutral_native_ro_h1_bp": 5000,
+        "mid_1tok_neutral_inj_ro_h1_bp": 7109,
+        "mid_all_tok_neutral_native_ro_h1_bp": 5000,
+        "mid_all_tok_neutral_inj_ro_h1_bp": 7109,
+    },
+    "Qwen3.5-0.8B": {
+        "native_final_dev_h1_bp": 8906,
+        "rep_midlayer_dev_h1_bp": 8828,
+        "mid_1tok_neutral_native_ro_h1_bp": 5000,
+        "mid_1tok_neutral_inj_ro_h1_bp": 7109,
+        "mid_all_tok_neutral_native_ro_h1_bp": 5000,
+        "mid_all_tok_neutral_inj_ro_h1_bp": 7969,
+    },
+    "Llama-3.2-3B": {
+        "native_final_dev_h1_bp": 8281,
+        "rep_midlayer_dev_h1_bp": 8438,
+        "mid_1tok_neutral_native_ro_h1_bp": 5156,
+        "mid_1tok_neutral_inj_ro_h1_bp": 6797,
+        "mid_all_tok_neutral_native_ro_h1_bp": 5000,
+        "mid_all_tok_neutral_inj_ro_h1_bp": 7266,
+    },
+}
+
+EXPECTED_DIAGONAL_MISS_SPLITS: dict[tuple[str, str, str], dict[str, Any]] = {
+    ("rep_midlayer", "BGE-Small-v1.5", "rms_norm"): {
+        "h1_min_split": "conf_07",
+        "h1_splits_le_200": [["conf_07", -208]],
+        "h4_min_split": "conf_00",
+    },
+    ("rep_midlayer", "BGE-Small-v1.5", "raw"): {
+        "h1_min_split": "conf_12",
+        "h1_splits_le_200": [["conf_02", 0], ["conf_08", 0], ["conf_12", -625]],
+        "h4_min_split": "conf_00",
+    },
+    ("mid_all_tok_inj", "Qwen3.5-0.8B", "zscore_diag"): {
+        "h1_min_split": "conf_04",
+        "h1_splits_le_200": [["conf_04", 0]],
+        "h4_min_split": "conf_02",
+    },
+    ("mid_all_tok_inj", "Qwen3.5-0.8B", "raw"): {
+        "h1_min_split": "conf_04",
+        "h1_splits_le_200": [["conf_04", -625], ["conf_08", 0]],
+        "h4_min_split": "conf_12",
+    },
+    ("mid_all_tok_inj", "Llama-3.2-3B", "rms_norm"): {
+        "h1_min_split": "conf_11",
+        "h1_splits_le_200": [["conf_11", 0]],
+        "h4_min_split": "conf_02",
+    },
+    ("mid_all_tok_inj", "BGE-Small-v1.5", "zscore_diag"): {
+        "h1_min_split": "conf_08",
+        "h1_splits_le_200": [["conf_08", -417], ["conf_10", 0]],
+        "h4_min_split": "conf_08",
+    },
+    ("mid_all_tok_inj", "BGE-Small-v1.5", "raw"): {
+        "h1_min_split": "conf_12",
+        "h1_splits_le_200": [["conf_08", 0], ["conf_12", -209]],
+        "h4_min_split": "conf_08",
+    },
+}
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_RATIONAL_RE = re.compile(r"^([1-9][0-9]*)/([1-9][0-9]*)$")
+_SPLIT_RE = re.compile(r"^conf_(0[0-9]|1[0-5])$")
+
+
+def _require_literal_bool(val: Any, ctx: str, expected: bool | None = None) -> bool:
+    if type(val) is not bool:
+        raise ValueError(f"LITERAL_BOOL_REQUIRED:{ctx}={val!r}")
+    if expected is not None and val is not expected:
+        raise ValueError(f"EPISTEMIC_FLAG_VIOLATION:{ctx}={val!r}:expected={expected!r}")
+    return val
+
+
+def _require_int(val: Any, ctx: str, *, lo: int, hi: int) -> int:
+    if type(val) is not int or val < lo or val > hi:
+        raise ValueError(f"INT_OUT_OF_RANGE:{ctx}={val!r}:bounds=[{lo},{hi}]")
+    return val
+
+
+def _require_finite_num(val: Any, ctx: str, *, lo: float, hi: float) -> float:
+    if type(val) not in (int, float):
+        raise ValueError(f"NUMERIC_TYPE_REQUIRED:{ctx}={val!r}")
+    fval = float(val)
+    if not math.isfinite(fval) or fval < lo or fval > hi:
+        raise ValueError(f"NONFINITE_OR_OUT_OF_BOUNDS:{ctx}={val!r}:bounds=[{lo},{hi}]")
+    return fval
+
+
+def _parse_exact_p_fraction(val: Any, ctx: str) -> Fraction:
+    if type(val) is not str:
+        raise ValueError(f"RATIONAL_STRING_REQUIRED:{ctx}={val!r}")
+    m = _RATIONAL_RE.match(val)
+    if m is None:
+        raise ValueError(f"MALFORMED_RATIONAL_P:{ctx}={val!r}")
+    num, den = int(m.group(1)), int(m.group(2))
+    if num > den or den not in (1, 4001):
+        raise ValueError(f"UNEXPECTED_RATIONAL_P_BOUNDS:{ctx}={val!r}")
+    return Fraction(num, den)
+
+
+def _validate_dataset_splits(ds: Any, ctx: str, *, require_zero_overlap: bool) -> None:
+    if not isinstance(ds, dict):
+        raise ValueError(f"SPLITS_DICT_REQUIRED:{ctx}")
+    _require_int(ds.get("total_unique_prompts"), f"{ctx}.total_unique_prompts", lo=1840, hi=1840)
+    _require_int(ds.get("train"), f"{ctx}.train", lo=304, hi=304)
+    _require_int(
+        ds.get("examples_per_joint_label_per_eval_split"),
+        f"{ctx}.examples_per_joint_label_per_eval_split",
+        lo=3,
+        hi=3,
+    )
+    for split_k in ("discovery", "confirmation"):
+        sp = ds.get(split_k)
+        if not isinstance(sp, dict):
+            raise ValueError(f"SPLIT_SUBDICT_REQUIRED:{ctx}.{split_k}")
+        _require_int(sp.get("n_splits"), f"{ctx}.{split_k}.n_splits", lo=16, hi=16)
+        _require_int(sp.get("prompts_per_split"), f"{ctx}.{split_k}.prompts_per_split", lo=48, hi=48)
+        _require_int(sp.get("total"), f"{ctx}.{split_k}.total", lo=768, hi=768)
+    if require_zero_overlap:
+        _require_literal_bool(
+            ds.get("zero_overlap_with_v1_and_calibration_incl_id_stripped"),
+            f"{ctx}.zero_overlap_with_v1_and_calibration_incl_id_stripped",
+            True,
+        )
 
 
 def load_pdk_dark_07_addendum(
@@ -37,7 +211,12 @@ def load_pdk_dark_07_addendum(
     *,
     verify_sha256: bool = True,
 ) -> tuple[dict[str, Any], str]:
-    """Load and SHA-256 verify the packaged public PDK-DARK-07 v1/v2 aggregate addendum."""
+    """Load and SHA-256 verify the packaged public PDK-DARK-07 v1/v2 aggregate addendum.
+
+    Default `verify_sha256=True` pins exact bytes to `PROSPECTIVE_ADDENDUM_SHA256_EXPECTED`.
+    Passing `verify_sha256=False` is an explicit opt-out structural check mode.
+    """
+    _require_literal_bool(verify_sha256, "verify_sha256")
     if path is not None:
         raw = path.read_bytes()
     else:
@@ -58,21 +237,46 @@ def load_pdk_dark_07_addendum(
             ValueError(f"NONFINITE_JSON:{c}")
         ),
     )
+    if not isinstance(doc, dict):
+        raise ValueError("ADDENDUM_ROOT_MUST_BE_OBJECT")
     if doc.get("schema") != "pdk_dark_07_prospective_v1_v2_public_aggregate.v1":
         raise ValueError(f"UNEXPECTED_ADDENDUM_SCHEMA:{doc.get('schema')!r}")
     if doc.get("prior_status") != "S=0_DEFAULT_CRAP":
         raise ValueError("ADDENDUM_MUST_START_AT_S0_DEFAULT_CRAP")
-    _require_literal_bool(doc, "universal_claim", False)
-    _require_literal_bool(doc, "certifies_zero_unknowns", False)
-    _require_literal_bool(doc, "live_activation", False)
-    _require_literal_bool(doc, "disabled_by_default", True)
-    _require_literal_bool(doc, "general_steering_promotion", False)
-    _require_literal_bool(doc, "v2_protocol_distinct_from_v1_0_7_dark_07", True)
-    _require_literal_bool(doc, "raw_superiority_claimed", False)
-    _require_literal_bool(doc, "blanket_diagonal_pass_claimed", False)
-    _require_literal_bool(doc, "all_arm_realized_rank_equality_certified", False)
-    _require_literal_bool(doc, "causal_intervention_tested", False)
-    _require_literal_bool(doc, "sequential_multiturn_rollout_tested", False)
+    if doc.get("h4_definition") != EXPECTED_H4_DEFINITION:
+        raise ValueError(f"H4_DEFINITION_MISMATCH:{doc.get('h4_definition')!r}")
+    _require_literal_bool(doc.get("universal_claim"), "universal_claim", False)
+    _require_literal_bool(doc.get("certifies_zero_unknowns"), "certifies_zero_unknowns", False)
+    _require_literal_bool(doc.get("live_activation"), "live_activation", False)
+    _require_literal_bool(doc.get("disabled_by_default"), "disabled_by_default", True)
+    _require_literal_bool(doc.get("general_steering_promotion"), "general_steering_promotion", False)
+    _require_literal_bool(
+        doc.get("v2_protocol_distinct_from_v1_0_7_dark_07"),
+        "v2_protocol_distinct_from_v1_0_7_dark_07",
+        True,
+    )
+    _require_literal_bool(doc.get("raw_superiority_claimed"), "raw_superiority_claimed", False)
+    _require_literal_bool(
+        doc.get("readout_shift_only_v1_attribution_claimed"),
+        "readout_shift_only_v1_attribution_claimed",
+        False,
+    )
+    _require_literal_bool(doc.get("blanket_diagonal_pass_claimed"), "blanket_diagonal_pass_claimed", False)
+    _require_literal_bool(
+        doc.get("all_arm_realized_rank_equality_certified"),
+        "all_arm_realized_rank_equality_certified",
+        False,
+    )
+    _require_literal_bool(
+        doc.get("causal_or_withdrawal_intervention_tested"),
+        "causal_or_withdrawal_intervention_tested",
+        False,
+    )
+    _require_literal_bool(
+        doc.get("sequential_multiturn_rollout_tested"),
+        "sequential_multiturn_rollout_tested",
+        False,
+    )
     return doc, raw_sha
 
 
@@ -81,186 +285,492 @@ def audit_prospective_v1_v2_addendum(
     *,
     verify_sha256: bool = True,
 ) -> dict[str, Any]:
-    """Independently cross-check all v1 & v2 aggregate counts, denominators, survivors, and bounds."""
+    """Independently cross-check all v1 & v2 counts, grids, derivations, pins, and bounds."""
     doc, raw_sha = load_pdk_dark_07_addendum(path, verify_sha256=verify_sha256)
 
-    # --- 1. Verify v1 scoped NO-GO ---
-    v1 = doc["v1_scoped_nogo"]
-    v1_arms = v1["confirmation_arms"]
-    if len(v1_arms) != 12:
-        raise ValueError(f"V1_EXPECTED_12_CONFIRMATION_ARMS:{len(v1_arms)}")
-    v1_norm = [r for r in v1_arms if not r["raw_excluded_by_design"]]
-    v1_raw = [r for r in v1_arms if r["raw_excluded_by_design"]]
-    if len(v1_norm) != 8 or len(v1_raw) != 4:
-        raise ValueError(f"V1_ARM_SPLIT_MISMATCH:norm={len(v1_norm)},raw={len(v1_raw)}")
-    v1_surv = [r for r in v1_norm if r["conf_verdict_bonf8"] == "SURVIVED_PROSPECTIVE_STEERING"]
-    if len(v1_surv) != v1["normalized_confirmation_qualified"] or len(v1_surv) != 0:
-        raise ValueError(f"V1_SURVIVOR_COUNT_MISMATCH:{len(v1_surv)}")
-    v1_led = v1["ledger_full_denominator"]
+    # --- 0. Verify all 10 pinned source provenance SHA-256 digests and 4 model records ---
+    prov = doc.get("provenance_sha256")
+    if not isinstance(prov, dict) or set(prov.keys()) != set(EXPECTED_PROVENANCE_SHA256.keys()):
+        raise ValueError("PROVENANCE_SHA256_KEYS_MISMATCH")
+    for pk, exp_hex in EXPECTED_PROVENANCE_SHA256.items():
+        val = prov.get(pk)
+        if type(val) is not str or not _SHA256_RE.match(val) or val != exp_hex:
+            raise ValueError(f"PROVENANCE_SHA256_MISMATCH:{pk}={val!r}")
+
+    models_blk = doc.get("models")
+    if not isinstance(models_blk, dict) or set(models_blk.keys()) != set(EXPECTED_MODELS):
+        raise ValueError("MODELS_KEYS_MISMATCH")
+    for m_name in EXPECTED_MODELS:
+        md = models_blk[m_name]
+        if not isinstance(md, dict):
+            raise ValueError(f"MODEL_RECORD_NOT_DICT:{m_name}")
+        for hk in ("config_sha256", "tokenizer_config_sha256"):
+            hv = md.get(hk)
+            if type(hv) is not str or not _SHA256_RE.match(hv):
+                raise ValueError(f"MODEL_HASH_INVALID:{m_name}.{hk}")
+        _require_int(md.get("hidden_dim"), f"models.{m_name}.hidden_dim", lo=1, hi=65536)
+        _require_int(md.get("mid_layer_1idx"), f"models.{m_name}.mid_layer_1idx", lo=1, hi=256)
+        _require_finite_num(md.get("v1_mid_l2_norm_mean"), f"models.{m_name}.v1_mid_l2_norm_mean", lo=0.0, hi=1e6)
+        _require_finite_num(md.get("v2_mid_l2_norm_mean"), f"models.{m_name}.v2_mid_l2_norm_mean", lo=0.0, hi=1e6)
+        _require_finite_num(
+            md.get("v2_mid_outlier_ratio_max_over_med"),
+            f"models.{m_name}.v2_mid_outlier_ratio_max_over_med",
+            lo=0.0,
+            hi=1e6,
+        )
+        for bpk in (
+            "v1_native_conf_h1_avoid_bp",
+            "v1_native_conf_h4_unlock_bp",
+            "v2_native_final_conf_h1_avoid_bp",
+            "v2_native_final_conf_h4_unlock_bp",
+            "v2_native_mid_conf_h1_avoid_bp",
+            "v2_native_mid_conf_h4_unlock_bp",
+        ):
+            _require_int(md.get(bpk), f"models.{m_name}.{bpk}", lo=0, hi=10000)
+
+    # --- 1. Verify v1 scoped NO-GO full keyed grid and derived ledger ---
+    v1 = doc.get("v1_scoped_nogo")
+    if not isinstance(v1, dict):
+        raise ValueError("V1_BLOCK_REQUIRED")
+    if v1.get("verdict") != EXPECTED_V1_VERDICT:
+        raise ValueError(f"V1_VERDICT_MISMATCH:{v1.get('verdict')!r}")
+    if v1.get("note") != EXPECTED_V1_NOTE:
+        raise ValueError(f"V1_NOTE_MISMATCH:{v1.get('note')!r}")
+    _validate_dataset_splits(v1.get("dataset_splits"), "v1.dataset_splits", require_zero_overlap=False)
+
+    v1_arms = v1.get("confirmation_arms")
+    if not isinstance(v1_arms, list) or len(v1_arms) != 12:
+        raise ValueError("V1_EXPECTED_12_CONFIRMATION_ARMS")
+    expected_v1_keys = {
+        (pid, n) for pid in EXPECTED_PAIR_MODELS for n in EXPECTED_NORMS
+    }
+    seen_v1_keys: set[tuple[str, str]] = set()
+    v1_norm_kills = 0
+    v1_raw_count = 0
+    v1_norm_count = 0
+    for i, r in enumerate(v1_arms):
+        if not isinstance(r, dict):
+            raise ValueError(f"V1_ARM_NOT_DICT:{i}")
+        pid = r.get("pair_id")
+        norm = r.get("norm_arm")
+        if pid not in EXPECTED_PAIR_MODELS or norm not in EXPECTED_NORMS:
+            raise ValueError(f"V1_ARM_BAD_KEY:{i}:{pid}:{norm}")
+        key = (pid, norm)
+        if key in seen_v1_keys:
+            raise ValueError(f"V1_DUPLICATE_ARM_KEY:{key}")
+        seen_v1_keys.add(key)
+        exp_ma, exp_mb = EXPECTED_PAIR_MODELS[pid]
+        if r.get("model_a") != exp_ma or r.get("model_b") != exp_mb:
+            raise ValueError(f"V1_ARM_MODEL_MISMATCH:{key}")
+        is_raw = _require_literal_bool(
+            r.get("raw_excluded_by_design"),
+            f"v1[{i}].raw_excluded_by_design",
+            norm == "raw",
+        )
+        for dk in (
+            "h1_AA_mean_delta_bp",
+            "h1_BB_mean_delta_bp",
+            "h1_AB_mean_delta_bp",
+            "h1_BA_mean_delta_bp",
+            "h4_AB_mean_delta_bp",
+            "h4_BA_mean_delta_bp",
+        ):
+            _require_finite_num(r.get(dk), f"v1[{i}].{dk}", lo=-10000.0, hi=10000.0)
+        v_nom = r.get("conf_verdict_nominal")
+        v_bonf = r.get("conf_verdict_bonf8")
+        if is_raw:
+            v1_raw_count += 1
+            if v_nom != "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT" or v_bonf != "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT":
+                raise ValueError(f"V1_RAW_VERDICT_INVALID:{key}:{v_nom}/{v_bonf}")
+        else:
+            v1_norm_count += 1
+            if v_nom != "KILLED_PROSPECTIVE_STEERING_NULL" or v_bonf != "KILLED_PROSPECTIVE_STEERING_NULL":
+                raise ValueError(f"V1_NORM_VERDICT_INVALID:{key}:{v_nom}/{v_bonf}")
+            v1_norm_kills += 1
+    if seen_v1_keys != expected_v1_keys:
+        raise ValueError(f"V1_GRID_INCOMPLETE:missing={expected_v1_keys - seen_v1_keys}")
+
+    _require_int(v1.get("normalized_confirmation_qualified"), "v1.normalized_confirmation_qualified", lo=0, hi=0)
+    _require_int(v1.get("normalized_confirmation_total"), "v1.normalized_confirmation_total", lo=v1_norm_count, hi=v1_norm_count)
+    v1_led = v1.get("ledger_full_denominator")
+    if not isinstance(v1_led, dict):
+        raise ValueError("V1_LEDGER_REQUIRED")
     if (
-        v1_led["normalized_confirmation_kills"]
-        + v1_led["normalized_discovery_withheld"]
-        + v1_led["raw_control_excluded_by_design"]
-        != v1_led["total_attempts"]
-        or v1_led["total_attempts"] != 24
+        _require_int(v1_led.get("normalized_confirmation_kills"), "v1.led.kills", lo=0, hi=24) != v1_norm_kills
+        or _require_int(v1_led.get("normalized_discovery_withheld"), "v1.led.withheld", lo=0, hi=24) != v1_norm_count
+        or _require_int(v1_led.get("raw_control_excluded_by_design"), "v1.led.raw", lo=0, hi=24) != 2 * v1_raw_count
+        or _require_int(v1_led.get("total_attempts"), "v1.led.total", lo=24, hi=24)
+        != v1_norm_kills + v1_norm_count + 2 * v1_raw_count
     ):
         raise ValueError(f"V1_LEDGER_DENOMINATOR_MISMATCH:{v1_led}")
 
-    # --- 2. Verify v2 calibration diagnostic separation ---
-    cal = doc["v2_calibration_diagnostic"]["models"]
-    for m in ("BGE-Small-v1.5", "Qwen3.5-0.8B", "Llama-3.2-3B"):
-        if m not in cal:
-            raise ValueError(f"CALIBRATION_MISSING_MODEL:{m}")
-        for k in (
-            "native_final_dev_h1_bp",
-            "rep_midlayer_dev_h1_bp",
-            "mid_1tok_neutral_native_ro_h1_bp",
-            "mid_1tok_neutral_inj_ro_h1_bp",
-            "mid_all_tok_neutral_native_ro_h1_bp",
-            "mid_all_tok_neutral_inj_ro_h1_bp",
-        ):
-            if type(cal[m].get(k)) is not int:
-                raise ValueError(f"CALIBRATION_BAD_FIELD:{m}:{k}")
+    # --- 2. Verify all 18 calibration diagnostic cells (exact pinned arm separation) ---
+    cal_blk = doc.get("v2_calibration_diagnostic")
+    if not isinstance(cal_blk, dict):
+        raise ValueError("CALIBRATION_BLOCK_REQUIRED")
+    cal = cal_blk.get("models")
+    if not isinstance(cal, dict) or set(cal.keys()) != set(EXPECTED_CALIBRATION_18_CELLS.keys()):
+        raise ValueError("CALIBRATION_MODELS_MISMATCH")
+    for m_name, exp_cells in EXPECTED_CALIBRATION_18_CELLS.items():
+        actual_cells = cal[m_name]
+        if not isinstance(actual_cells, dict) or set(actual_cells.keys()) != set(exp_cells.keys()):
+            raise ValueError(f"CALIBRATION_KEYS_MISMATCH:{m_name}")
+        for ck, exp_v in exp_cells.items():
+            got_v = _require_int(actual_cells.get(ck), f"calibration.{m_name}.{ck}", lo=0, hi=10000)
+            if got_v != exp_v:
+                raise ValueError(f"CALIBRATION_CELL_MISMATCH:{m_name}.{ck}={got_v}!={exp_v}")
 
-    # --- 3. Verify v2 prospective conditional arms, denominators, and boundaries ---
-    v2 = doc["v2_prospective_conditional"]
-    v2_arms = v2["confirmation_arms"]
-    if len(v2_arms) != 24:
-        raise ValueError(f"V2_EXPECTED_24_CONFIRMATION_ARMS:{len(v2_arms)}")
+    # --- 3. Verify v2 statistical gate, full 24-key grid, derived clears/verdicts, and exact ledger ---
+    v2 = doc.get("v2_prospective_conditional")
+    if not isinstance(v2, dict):
+        raise ValueError("V2_BLOCK_REQUIRED")
+    if v2.get("eligible_claim") != EXPECTED_V2_ELIGIBLE_CLAIM:
+        raise ValueError(f"V2_ELIGIBLE_CLAIM_MISMATCH:{v2.get('eligible_claim')!r}")
+    _validate_dataset_splits(v2.get("dataset_splits"), "v2.dataset_splits", require_zero_overlap=True)
 
-    recomputed_panels: dict[str, dict[str, int]] = {}
+    sg = v2.get("statistical_gate")
+    if not isinstance(sg, dict):
+        raise ValueError("V2_STATISTICAL_GATE_REQUIRED")
+    _require_int(sg.get("bonferroni_normalized_arms"), "sg.bonf_arms", lo=16, hi=16)
+    if sg.get("family_alpha") != "1/320" or sg.get("per_slot_alpha") != "1/1280":
+        raise ValueError("V2_STATISTICAL_GATE_ALPHA_MISMATCH")
+    _require_int(sg.get("cross_tests_per_panel"), "sg.cross_tests", lo=4, hi=4)
+    _require_int(sg.get("paired_sign_flip_perms"), "sg.perms", lo=4000, hi=4000)
+    _require_int(sg.get("min_delta_bp_floor"), "sg.floor", lo=200, hi=200)
+    _require_int(sg.get("ville_threshold"), "sg.ville_threshold", lo=20, hi=20)
+    _require_int(
+        sg.get("targeted_active_rank_logged_aligned_all_24_normalized"),
+        "sg.targeted_active_rank",
+        lo=303,
+        hi=303,
+    )
+    if sg.get("realized_rank_caveat") != EXPECTED_REALIZED_RANK_CAVEAT:
+        raise ValueError(f"V2_REALIZED_RANK_CAVEAT_MISMATCH:{sg.get('realized_rank_caveat')!r}")
+
+    v2_arms = v2.get("confirmation_arms")
+    if not isinstance(v2_arms, list) or len(v2_arms) != 24:
+        raise ValueError("V2_EXPECTED_24_CONFIRMATION_ARMS")
+
+    expected_v2_keys = {
+        (t, pid, n)
+        for t in EXPECTED_TRACKS
+        for pid in EXPECTED_PAIR_MODELS
+        for n in EXPECTED_NORMS
+    }
+    by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
+    diag_obs: dict[tuple[str, str, str], tuple[float, int, float, int]] = {}
+
+    recomputed_panels: dict[str, dict[str, int]] = {
+        t: {"h1_cleared": 0, "h4_cleared": 0, "both_cleared": 0, "total_normalized_arms": 0}
+        for t in EXPECTED_TRACKS
+    }
     survivor_arms: list[dict[str, Any]] = []
     worst_survivor_min_delta_bp: int | None = None
     survivor_h1_aligned_bp: list[float] = []
     survivor_h4_aligned_bp: list[float] = []
-
     norm_verdict_counts = {
         "SURVIVED_PROSPECTIVE_STEERING": 0,
         "KILLED_NONMONOTONE_HORIZON_RESPONSE": 0,
+        "SURVIVED_1STEP_WITH_MULTISTEP_CLIFF": 0,
         "KILLED_PROSPECTIVE_STEERING_NULL": 0,
     }
+    v2_raw_arms_count = 0
+    v2_norm_arms_count = 0
+    per_slot_alpha = Fraction(1, 1280)
 
-    for track in ("rep_midlayer", "mid_all_tok_inj"):
-        t_arms = [r for r in v2_arms if r["track"] == track]
-        if len(t_arms) != 12:
-            raise ValueError(f"V2_TRACK_ARM_COUNT_MISMATCH:{track}:{len(t_arms)}")
-        t_norm = [r for r in t_arms if not r["raw_excluded_by_design"]]
-        t_raw = [r for r in t_arms if r["raw_excluded_by_design"]]
-        if len(t_norm) != 8 or len(t_raw) != 4:
-            raise ValueError(f"V2_TRACK_SPLIT_MISMATCH:{track}")
+    for i, r in enumerate(v2_arms):
+        if not isinstance(r, dict):
+            raise ValueError(f"V2_ARM_NOT_DICT:{i}")
+        track = r.get("track")
+        pid = r.get("pair_id")
+        norm = r.get("norm_arm")
+        if track not in EXPECTED_TRACKS or pid not in EXPECTED_PAIR_MODELS or norm not in EXPECTED_NORMS:
+            raise ValueError(f"V2_ARM_BAD_KEY:{i}:{track}:{pid}:{norm}")
+        key = (track, pid, norm)
+        if key in by_key:
+            raise ValueError(f"V2_DUPLICATE_ARM_KEY:{key}")
+        by_key[key] = r
 
-        for r in t_raw:
-            if r["conf_verdict_bonf16"] != "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT":
-                raise ValueError(f"V2_RAW_NOT_EXCLUDED:{track}:{r['pair_id']}")
-            if r["h1_cleared"] or r["h4_cleared"]:
-                raise ValueError(f"V2_RAW_MUST_NOT_CLEAR:{track}:{r['pair_id']}")
+        exp_ma, exp_mb = EXPECTED_PAIR_MODELS[pid]
+        if r.get("model_a") != exp_ma or r.get("model_b") != exp_mb:
+            raise ValueError(f"V2_ARM_MODEL_MISMATCH:{key}")
+        is_raw = _require_literal_bool(
+            r.get("raw_excluded_by_design"),
+            f"v2[{i}].raw_excluded_by_design",
+            norm == "raw",
+        )
+        h1_c = _require_literal_bool(r.get("h1_cleared"), f"v2[{i}].h1_cleared")
+        h4_c = _require_literal_bool(r.get("h4_cleared"), f"v2[{i}].h4_cleared")
 
-        h1_c = sum(1 for r in t_norm if r["h1_cleared"])
-        h4_c = sum(1 for r in t_norm if r["h4_cleared"])
-        both_c = sum(1 for r in t_norm if r["h1_cleared"] and r["h4_cleared"])
-        recomputed_panels[track] = {
-            "h1_cleared": h1_c,
-            "h4_cleared": h4_c,
-            "both_cleared": both_c,
-            "total_normalized_arms": len(t_norm),
-        }
-        declared = v2["normalized_panel_summary"][track]
+        # Validate all mean deltas, integer min deltas (<= mean), bounded aligned accs, finite Ville, exact p
+        slot_means: dict[str, float] = {}
+        slot_mins: dict[str, int] = {}
+        for h_tag in ("h1", "h4"):
+            for d_tag in ("AA", "BB", "AB", "BA"):
+                mk = f"{h_tag}_{d_tag}_mean_delta_bp"
+                nk = f"{h_tag}_{d_tag}_min_delta_bp"
+                mv = _require_finite_num(r.get(mk), f"v2[{i}].{mk}", lo=-10000.0, hi=10000.0)
+                nv = _require_int(r.get(nk), f"v2[{i}].{nk}", lo=-10000, hi=10000)
+                if nv > mv + 1e-6:
+                    raise ValueError(f"MIN_EXCEEDS_MEAN:{key}:{nk}={nv}>{mk}={mv}")
+                slot_means[f"{h_tag}_{d_tag}"] = mv
+                slot_mins[f"{h_tag}_{d_tag}"] = nv
+            for d_tag in ("AB", "BA"):
+                ak = f"{h_tag}_{d_tag}_mean_aligned_bp"
+                vk = f"{h_tag}_{d_tag}_ville_mt"
+                pk = f"{h_tag}_{d_tag}_paired_p_raw"
+                _require_finite_num(r.get(ak), f"v2[{i}].{ak}", lo=0.0, hi=10000.0)
+                _require_finite_num(r.get(vk), f"v2[{i}].{vk}", lo=0.0, hi=1000.0)
+                _parse_exact_p_fraction(r.get(pk), f"v2[{i}].{pk}")
+
+        # Record & compare duplicate diagonal observations for (track, model, norm_arm)
+        for m_diag, d_tag in ((exp_ma, "AA"), (exp_mb, "BB")):
+            d_key = (track, m_diag, norm)
+            d_tuple = (
+                slot_means[f"h1_{d_tag}"],
+                slot_mins[f"h1_{d_tag}"],
+                slot_means[f"h4_{d_tag}"],
+                slot_mins[f"h4_{d_tag}"],
+            )
+            if d_key in diag_obs:
+                if diag_obs[d_key] != d_tuple:
+                    raise ValueError(
+                        f"DUPLICATE_DIAGONAL_DISAGREEMENT:{d_key}:{diag_obs[d_key]}!={d_tuple}"
+                    )
+            else:
+                diag_obs[d_key] = d_tuple
+
+        v_bonf = r.get("conf_verdict_bonf16")
+        if is_raw:
+            v2_raw_arms_count += 1
+            if h1_c or h4_c:
+                raise ValueError(f"V2_RAW_MUST_NOT_CLEAR:{key}")
+            if v_bonf != "KILLED_UNNORMALIZED_OR_LEAKY_RECIPIENT":
+                raise ValueError(f"V2_RAW_NOT_EXCLUDED:{key}:{v_bonf!r}")
+        else:
+            v2_norm_arms_count += 1
+            recomputed_panels[track]["total_normalized_arms"] += 1
+
+            # Derive exact H1 and H4 clearance directly from both horizons' floors, Ville, and exact p!
+            derived_h1 = (
+                slot_mins["h1_AA"] > 200
+                and slot_mins["h1_BB"] > 200
+                and slot_mins["h1_AB"] > 200
+                and slot_mins["h1_BA"] > 200
+                and float(r["h1_AB_ville_mt"]) >= 20.0
+                and float(r["h1_BA_ville_mt"]) >= 20.0
+                and _parse_exact_p_fraction(r["h1_AB_paired_p_raw"], f"v2[{i}].h1_AB_p") <= per_slot_alpha
+                and _parse_exact_p_fraction(r["h1_BA_paired_p_raw"], f"v2[{i}].h1_BA_p") <= per_slot_alpha
+            )
+            derived_h4 = (
+                slot_mins["h4_AA"] > 200
+                and slot_mins["h4_BB"] > 200
+                and slot_mins["h4_AB"] > 200
+                and slot_mins["h4_BA"] > 200
+                and float(r["h4_AB_ville_mt"]) >= 20.0
+                and float(r["h4_BA_ville_mt"]) >= 20.0
+                and _parse_exact_p_fraction(r["h4_AB_paired_p_raw"], f"v2[{i}].h4_AB_p") <= per_slot_alpha
+                and _parse_exact_p_fraction(r["h4_BA_paired_p_raw"], f"v2[{i}].h4_BA_p") <= per_slot_alpha
+            )
+            if h1_c is not derived_h1:
+                raise ValueError(f"V2_DERIVED_H1_MISMATCH:{key}:stored={h1_c}:derived={derived_h1}")
+            if h4_c is not derived_h4:
+                raise ValueError(f"V2_DERIVED_H4_MISMATCH:{key}:stored={h4_c}:derived={derived_h4}")
+
+            derived_verdict = (
+                "SURVIVED_PROSPECTIVE_STEERING"
+                if (derived_h1 and derived_h4)
+                else "KILLED_NONMONOTONE_HORIZON_RESPONSE"
+                if ((not derived_h1) and derived_h4)
+                else "SURVIVED_1STEP_WITH_MULTISTEP_CLIFF"
+                if (derived_h1 and (not derived_h4))
+                else "KILLED_PROSPECTIVE_STEERING_NULL"
+            )
+            if v_bonf != derived_verdict:
+                raise ValueError(
+                    f"V2_DERIVED_VERDICT_MISMATCH:{key}:stored={v_bonf!r}:derived={derived_verdict!r}"
+                )
+            norm_verdict_counts[derived_verdict] += 1
+            recomputed_panels[track]["h1_cleared"] += int(derived_h1)
+            recomputed_panels[track]["h4_cleared"] += int(derived_h4)
+            recomputed_panels[track]["both_cleared"] += int(derived_h1 and derived_h4)
+
+            if derived_verdict == "SURVIVED_PROSPECTIVE_STEERING":
+                arm_worst = min(slot_mins.values())
+                if worst_survivor_min_delta_bp is None or arm_worst < worst_survivor_min_delta_bp:
+                    worst_survivor_min_delta_bp = arm_worst
+                survivor_h1_aligned_bp.extend([float(r["h1_AB_mean_aligned_bp"]), float(r["h1_BA_mean_aligned_bp"])])
+                survivor_h4_aligned_bp.extend([float(r["h4_AB_mean_aligned_bp"]), float(r["h4_BA_mean_aligned_bp"])])
+                survivor_arms.append(
+                    {
+                        "track": track,
+                        "pair_id": pid,
+                        "model_a": exp_ma,
+                        "model_b": exp_mb,
+                        "norm_arm": norm,
+                        "worst_slot_min_delta_bp": arm_worst,
+                        "h1_AB_mean_delta_bp": float(r["h1_AB_mean_delta_bp"]),
+                        "h1_BA_mean_delta_bp": float(r["h1_BA_mean_delta_bp"]),
+                        "h4_AB_mean_delta_bp": float(r["h4_AB_mean_delta_bp"]),
+                        "h4_BA_mean_delta_bp": float(r["h4_BA_mean_delta_bp"]),
+                        "h1_AB_mean_aligned_bp": float(r["h1_AB_mean_aligned_bp"]),
+                        "h1_BA_mean_aligned_bp": float(r["h1_BA_mean_aligned_bp"]),
+                        "h4_AB_mean_aligned_bp": float(r["h4_AB_mean_aligned_bp"]),
+                        "h4_BA_mean_aligned_bp": float(r["h4_BA_mean_aligned_bp"]),
+                    }
+                )
+
+    if set(by_key.keys()) != expected_v2_keys:
+        raise ValueError(f"V2_GRID_INCOMPLETE:missing={expected_v2_keys - set(by_key.keys())}")
+
+    for track in EXPECTED_TRACKS:
+        declared = v2.get("normalized_panel_summary", {}).get(track)
         if recomputed_panels[track] != declared:
             raise ValueError(
                 f"V2_PANEL_SUMMARY_MISMATCH:{track}:{recomputed_panels[track]}!={declared}"
             )
 
-        for r in t_norm:
-            v_str = r["conf_verdict_bonf16"]
-            if v_str not in norm_verdict_counts:
-                raise ValueError(f"V2_UNEXPECTED_NORM_VERDICT:{v_str}")
-            norm_verdict_counts[v_str] += 1
-
-            is_both = r["h1_cleared"] and r["h4_cleared"]
-            if (v_str == "SURVIVED_PROSPECTIVE_STEERING") != is_both:
-                raise ValueError(f"V2_VERDICT_CLEAR_INCONSISTENCY:{track}:{r['pair_id']}:{r['norm_arm']}")
-
-            if v_str == "SURVIVED_PROSPECTIVE_STEERING":
-                all_mins = [
-                    r["h1_AA_min_delta_bp"],
-                    r["h1_BB_min_delta_bp"],
-                    r["h1_AB_min_delta_bp"],
-                    r["h1_BA_min_delta_bp"],
-                    r["h4_AA_min_delta_bp"],
-                    r["h4_BB_min_delta_bp"],
-                    r["h4_AB_min_delta_bp"],
-                    r["h4_BA_min_delta_bp"],
-                ]
-                arm_worst = min(all_mins)
-                if arm_worst <= 200:
-                    raise ValueError(f"V2_SURVIVOR_BELOW_200BP:{r['pair_id']}:{arm_worst}")
-                for vk in ("h1_AB_ville_mt", "h1_BA_ville_mt", "h4_AB_ville_mt", "h4_BA_ville_mt"):
-                    if float(r[vk]) < 20.0:
-                        raise ValueError(f"V2_SURVIVOR_VILLE_LT_20:{r['pair_id']}:{vk}={r[vk]}")
-                for pk in ("h1_AB_paired_p_raw", "h1_BA_paired_p_raw", "h4_AB_paired_p_raw", "h4_BA_paired_p_raw"):
-                    if r[pk] != "1/4001":
-                        raise ValueError(f"V2_SURVIVOR_UNEXPECTED_P:{r['pair_id']}:{pk}={r[pk]}")
-                if worst_survivor_min_delta_bp is None or arm_worst < worst_survivor_min_delta_bp:
-                    worst_survivor_min_delta_bp = arm_worst
-                survivor_h1_aligned_bp.extend([r["h1_AB_mean_aligned_bp"], r["h1_BA_mean_aligned_bp"]])
-                survivor_h4_aligned_bp.extend([r["h4_AB_mean_aligned_bp"], r["h4_BA_mean_aligned_bp"]])
-                survivor_arms.append(
-                    {
-                        "track": track,
-                        "pair_id": r["pair_id"],
-                        "model_a": r["model_a"],
-                        "model_b": r["model_b"],
-                        "norm_arm": r["norm_arm"],
-                        "worst_slot_min_delta_bp": arm_worst,
-                        "h1_AB_mean_delta_bp": r["h1_AB_mean_delta_bp"],
-                        "h1_BA_mean_delta_bp": r["h1_BA_mean_delta_bp"],
-                        "h4_AB_mean_delta_bp": r["h4_AB_mean_delta_bp"],
-                        "h4_BA_mean_delta_bp": r["h4_BA_mean_delta_bp"],
-                        "h1_AB_mean_aligned_bp": r["h1_AB_mean_aligned_bp"],
-                        "h1_BA_mean_aligned_bp": r["h1_BA_mean_aligned_bp"],
-                        "h4_AB_mean_aligned_bp": r["h4_AB_mean_aligned_bp"],
-                        "h4_BA_mean_aligned_bp": r["h4_BA_mean_aligned_bp"],
-                    }
-                )
-
-    v2_led = v2["ledger_full_denominator"]
+    v2_led = v2.get("ledger_full_denominator")
+    if not isinstance(v2_led, dict):
+        raise ValueError("V2_LEDGER_REQUIRED")
     if (
-        v2_led["normalized_confirmation_survived"] != norm_verdict_counts["SURVIVED_PROSPECTIVE_STEERING"]
-        or v2_led["normalized_confirmation_killed_nonmonotone"] != norm_verdict_counts["KILLED_NONMONOTONE_HORIZON_RESPONSE"]
-        or v2_led["normalized_confirmation_killed_null"] != norm_verdict_counts["KILLED_PROSPECTIVE_STEERING_NULL"]
-        or (
-            v2_led["normalized_confirmation_survived"]
-            + v2_led["normalized_confirmation_killed_nonmonotone"]
-            + v2_led["normalized_confirmation_killed_null"]
-            + v2_led["normalized_discovery_withheld"]
-            + v2_led["raw_control_excluded_by_design"]
-        )
-        != v2_led["total_attempts"]
-        or v2_led["total_attempts"] != 48
+        _require_int(v2_led.get("normalized_confirmation_survived"), "v2.led.survived", lo=0, hi=48)
+        != norm_verdict_counts["SURVIVED_PROSPECTIVE_STEERING"]
+        or _require_int(v2_led.get("normalized_confirmation_killed_nonmonotone"), "v2.led.nonmono", lo=0, hi=48)
+        != norm_verdict_counts["KILLED_NONMONOTONE_HORIZON_RESPONSE"]
+        or _require_int(v2_led.get("normalized_confirmation_killed_null"), "v2.led.null", lo=0, hi=48)
+        != norm_verdict_counts["KILLED_PROSPECTIVE_STEERING_NULL"]
+        or _require_int(v2_led.get("normalized_discovery_withheld"), "v2.led.withheld", lo=0, hi=48)
+        != v2_norm_arms_count
+        or _require_int(v2_led.get("raw_control_excluded_by_design"), "v2.led.raw", lo=0, hi=48)
+        != 2 * v2_raw_arms_count
+        or _require_int(v2_led.get("total_attempts"), "v2.led.total", lo=48, hi=48)
+        != v2_norm_arms_count * 2 + v2_raw_arms_count * 2
     ):
         raise ValueError(f"V2_LEDGER_DENOMINATOR_MISMATCH:{v2_led} vs {norm_verdict_counts}")
 
-    # --- 4. Verify strict unique-model diagonal floor consistency ---
-    df_block = v2["strict_diagonal_floor_by_unique_model_arm"]
-    for track in ("rep_midlayer", "mid_all_tok_inj"):
-        df = df_block[track]
-        misses = df["misses"]
-        norm_misses = [m for m in misses if not m["is_raw"]]
-        for m in misses:
-            if m["h1_min_delta_bp"] > 200 or not m["h1_splits_le_200"]:
-                raise ValueError(f"DIAGONAL_MISS_INVALID:{track}:{m}")
-        if df["normalized_h1_total"] != 8 or df["including_raw_h1_total"] != 12:
-            raise ValueError(f"DIAGONAL_TOTAL_INVALID:{track}:{df}")
-        if 8 - len(norm_misses) != df["normalized_h1_pass"]:
-            raise ValueError(f"DIAGONAL_NORM_PASS_MISMATCH:{track}")
-        if 12 - len(misses) != df["including_raw_h1_pass"]:
-            raise ValueError(f"DIAGONAL_RAW_PASS_MISMATCH:{track}")
+    # --- 4. Derive unique model x norm H1/H4 diagonal floors & exact miss records ---
+    df_block = v2.get("strict_diagonal_floor_by_unique_model_arm")
+    if not isinstance(df_block, dict) or set(df_block.keys()) != set(EXPECTED_TRACKS):
+        raise ValueError("DIAGONAL_FLOOR_TRACK_KEYS_MISMATCH")
 
-    # --- 5. Verify raw non-superiority example on Qwen3.5-4B -> Llama-3.2-3B ---
-    by_key = {(r["track"], r["pair_id"], r["norm_arm"]): r for r in v2_arms}
-    raw_rep_q4l = by_key[("rep_midlayer", "qwen4b_vs_llama3b", "raw")]["h1_AB_mean_delta_bp"]
-    z_rep_q4l = by_key[("rep_midlayer", "qwen4b_vs_llama3b", "zscore_diag")]["h1_AB_mean_delta_bp"]
-    raw_inj_q4l = by_key[("mid_all_tok_inj", "qwen4b_vs_llama3b", "raw")]["h1_AB_mean_delta_bp"]
+    for track in EXPECTED_TRACKS:
+        df = df_block[track]
+        if not isinstance(df, dict):
+            raise ValueError(f"DIAGONAL_FLOOR_NOT_DICT:{track}")
+        expected_diag_keys = {(track, m, n) for m in EXPECTED_MODELS for n in EXPECTED_NORMS}
+        if not expected_diag_keys.issubset(diag_obs.keys()):
+            raise ValueError(f"MISSING_DIAGONAL_OBSERVATIONS:{track}")
+
+        der_norm_h1 = sum(
+            1 for m in EXPECTED_MODELS for n in ("rms_norm", "zscore_diag")
+            if diag_obs[(track, m, n)][1] > 200
+        )
+        der_norm_h4 = sum(
+            1 for m in EXPECTED_MODELS for n in ("rms_norm", "zscore_diag")
+            if diag_obs[(track, m, n)][3] > 200
+        )
+        der_all_h1 = sum(
+            1 for m in EXPECTED_MODELS for n in EXPECTED_NORMS
+            if diag_obs[(track, m, n)][1] > 200
+        )
+        der_all_h4 = sum(
+            1 for m in EXPECTED_MODELS for n in EXPECTED_NORMS
+            if diag_obs[(track, m, n)][3] > 200
+        )
+        if (
+            _require_int(df.get("normalized_h1_total"), f"df.{track}.norm_h1_tot", lo=8, hi=8) != 8
+            or _require_int(df.get("normalized_h4_total"), f"df.{track}.norm_h4_tot", lo=8, hi=8) != 8
+            or _require_int(df.get("including_raw_h1_total"), f"df.{track}.all_h1_tot", lo=12, hi=12) != 12
+            or _require_int(df.get("including_raw_h4_total"), f"df.{track}.all_h4_tot", lo=12, hi=12) != 12
+            or _require_int(df.get("normalized_h1_pass"), f"df.{track}.norm_h1_pass", lo=0, hi=8) != der_norm_h1
+            or _require_int(df.get("normalized_h4_pass"), f"df.{track}.norm_h4_pass", lo=0, hi=8) != der_norm_h4
+            or _require_int(df.get("including_raw_h1_pass"), f"df.{track}.all_h1_pass", lo=0, hi=12) != der_all_h1
+            or _require_int(df.get("including_raw_h4_pass"), f"df.{track}.all_h4_pass", lo=0, hi=12) != der_all_h4
+        ):
+            raise ValueError(
+                f"DIAGONAL_FLOOR_COUNT_MISMATCH:{track}:stored={df}:derived={(der_norm_h1, der_norm_h4, der_all_h1, der_all_h4)}"
+            )
+
+        expected_miss_keys = {
+            (m, n)
+            for m in EXPECTED_MODELS
+            for n in EXPECTED_NORMS
+            if diag_obs[(track, m, n)][1] <= 200 or diag_obs[(track, m, n)][3] <= 200
+        }
+        misses = df.get("misses")
+        if not isinstance(misses, list):
+            raise ValueError(f"DIAGONAL_MISSES_NOT_LIST:{track}")
+        seen_miss_keys: set[tuple[str, str]] = set()
+        for miss in misses:
+            if not isinstance(miss, dict):
+                raise ValueError(f"DIAGONAL_MISS_NOT_DICT:{track}")
+            m_name = miss.get("model")
+            n_arm = miss.get("norm_arm")
+            if m_name not in EXPECTED_MODELS or n_arm not in EXPECTED_NORMS:
+                raise ValueError(f"DIAGONAL_MISS_BAD_KEY:{track}:{m_name}:{n_arm}")
+            mk = (m_name, n_arm)
+            if mk in seen_miss_keys:
+                raise ValueError(f"DIAGONAL_MISS_DUPLICATE:{track}:{mk}")
+            seen_miss_keys.add(mk)
+            _require_literal_bool(miss.get("is_raw"), f"miss.{track}.{mk}.is_raw", n_arm == "raw")
+
+            obs_h1_min = diag_obs[(track, m_name, n_arm)][1]
+            obs_h4_min = diag_obs[(track, m_name, n_arm)][3]
+            got_h1_min = _require_int(miss.get("h1_min_delta_bp"), f"miss.{track}.{mk}.h1_min", lo=-10000, hi=200)
+            got_h4_min = _require_int(miss.get("h4_min_delta_bp"), f"miss.{track}.{mk}.h4_min", lo=-10000, hi=10000)
+            if got_h1_min != obs_h1_min or got_h4_min != obs_h4_min:
+                raise ValueError(
+                    f"DIAGONAL_MISS_MIN_MISMATCH:{track}:{mk}:stored={(got_h1_min, got_h4_min)}:arm={(obs_h1_min, obs_h4_min)}"
+                )
+            h1_ms = miss.get("h1_min_split")
+            h4_ms = miss.get("h4_min_split")
+            if type(h1_ms) is not str or not _SPLIT_RE.match(h1_ms):
+                raise ValueError(f"DIAGONAL_MISS_BAD_H1_SPLIT:{track}:{mk}:{h1_ms!r}")
+            if type(h4_ms) is not str or not _SPLIT_RE.match(h4_ms):
+                raise ValueError(f"DIAGONAL_MISS_BAD_H4_SPLIT:{track}:{mk}:{h4_ms!r}")
+            sp_list = miss.get("h1_splits_le_200")
+            if not isinstance(sp_list, list) or not sp_list:
+                raise ValueError(f"DIAGONAL_MISS_SPLITS_EMPTY:{track}:{mk}")
+            seen_sp: set[str] = set()
+            sp_vals: list[int] = []
+            found_min_pair = False
+            for pair in sp_list:
+                if not isinstance(pair, list) or len(pair) != 2:
+                    raise ValueError(f"DIAGONAL_MISS_SPLIT_PAIR_BAD:{track}:{mk}:{pair!r}")
+                sp_id, sp_v = pair
+                if type(sp_id) is not str or not _SPLIT_RE.match(sp_id) or sp_id in seen_sp:
+                    raise ValueError(f"DIAGONAL_MISS_SPLIT_ID_BAD:{track}:{mk}:{sp_id!r}")
+                seen_sp.add(sp_id)
+                iv = _require_int(sp_v, f"miss.{track}.{mk}.{sp_id}", lo=-10000, hi=200)
+                sp_vals.append(iv)
+                if sp_id == h1_ms and iv == got_h1_min:
+                    found_min_pair = True
+            if not found_min_pair or min(sp_vals) != got_h1_min:
+                raise ValueError(f"DIAGONAL_MISS_SPLIT_MIN_INCONSISTENT:{track}:{mk}")
+
+            # Pre-bind unobservable per-split miss identities to sealed source records
+            pinned_miss = EXPECTED_DIAGONAL_MISS_SPLITS.get((track, m_name, n_arm))
+            if pinned_miss is None or (
+                h1_ms != pinned_miss["h1_min_split"]
+                or h4_ms != pinned_miss["h4_min_split"]
+                or sp_list != pinned_miss["h1_splits_le_200"]
+            ):
+                raise ValueError(f"DIAGONAL_MISS_PIN_MISMATCH:{track}:{mk}")
+
+        if seen_miss_keys != expected_miss_keys:
+            raise ValueError(
+                f"DIAGONAL_MISS_SET_MISMATCH:{track}:stored={seen_miss_keys}:derived={expected_miss_keys}"
+            )
+
+    # --- 5. Verify raw non-superiority witness actual inequality on Qwen3.5-4B -> Llama-3.2-3B ---
+    raw_rep_q4l = float(by_key[("rep_midlayer", "qwen4b_vs_llama3b", "raw")]["h1_AB_mean_delta_bp"])
+    z_rep_q4l = float(by_key[("rep_midlayer", "qwen4b_vs_llama3b", "zscore_diag")]["h1_AB_mean_delta_bp"])
+    raw_inj_q4l = float(by_key[("mid_all_tok_inj", "qwen4b_vs_llama3b", "raw")]["h1_AB_mean_delta_bp"])
+    if not (raw_rep_q4l > z_rep_q4l and raw_inj_q4l > 200.0):
+        raise ValueError(
+            f"RAW_NON_SUPERIORITY_WITNESS_VIOLATED:raw_rep={raw_rep_q4l},z_rep={z_rep_q4l},raw_inj={raw_inj_q4l}"
+        )
 
     mean_h1_acc = round(mean(survivor_h1_aligned_bp) / 10000.0, 4) if survivor_h1_aligned_bp else 0.0
     mean_h4_acc = round(mean(survivor_h4_aligned_bp) / 10000.0, 4) if survivor_h4_aligned_bp else 0.0
@@ -268,6 +778,7 @@ def audit_prospective_v1_v2_addendum(
     return {
         "schema": "pdk_dark_07_prospective_addendum_audit.v1",
         "addendum_sha256": raw_sha,
+        "sha256_verified": bool(verify_sha256),
         "prior_status": "S=0_DEFAULT_CRAP",
         "universal_claim": False,
         "certifies_zero_unknowns": False,
@@ -277,9 +788,10 @@ def audit_prospective_v1_v2_addendum(
         "v2_protocol_distinct_from_v1_0_7_dark_07": True,
         "h4_definition": doc["h4_definition"],
         "raw_superiority_claimed": False,
+        "readout_shift_only_v1_attribution_claimed": False,
         "blanket_diagonal_pass_claimed": False,
         "all_arm_realized_rank_equality_certified": False,
-        "causal_intervention_tested": False,
+        "causal_or_withdrawal_intervention_tested": False,
         "sequential_multiturn_rollout_tested": False,
         "v1_scoped_nogo": {
             "verdict": v1["verdict"],
@@ -302,16 +814,20 @@ def audit_prospective_v1_v2_addendum(
                     "including_raw_h1": f"{df_block[track]['including_raw_h1_pass']}/{df_block[track]['including_raw_h1_total']}",
                     "misses": df_block[track]["misses"],
                 }
-                for track in ("rep_midlayer", "mid_all_tok_inj")
+                for track in EXPECTED_TRACKS
             },
             "raw_non_superiority_witness": {
                 "pair": "Qwen3.5-4B->Llama-3.2-3B",
                 "raw_rep_h1_mean_delta_bp": raw_rep_q4l,
                 "zscore_rep_h1_mean_delta_bp": z_rep_q4l,
                 "raw_inj_h1_mean_delta_bp": raw_inj_q4l,
-                "note": "Raw control is ineligible by preregistered design and exceeds zscore_diag on Qwen3.5-4B->Llama-3.2-3B; gate tests normalized arms against strongest per-split null, not superiority over raw.",
+                "note": (
+                    "Raw control is ineligible by preregistered design and exceeds zscore_diag on "
+                    "Qwen3.5-4B->Llama-3.2-3B; gate tests normalized arms against strongest per-split "
+                    "null, not superiority over raw, and does not prove v1 failed solely from readout shift."
+                ),
             },
-            "targeted_active_rank_aligned_all_24_normalized": v2["statistical_gate"][
+            "targeted_active_rank_aligned_all_24_normalized": sg[
                 "targeted_active_rank_logged_aligned_all_24_normalized"
             ],
         },

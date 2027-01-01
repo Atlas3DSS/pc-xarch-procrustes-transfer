@@ -186,11 +186,18 @@ explicitly separated replacement arms:
 3. **Targeted active-rank control only:** Aligned Procrustes arms logged active
    rank `303` across all `24` normalized arms, while the shuffled baseline uses
    `min(r_active, r_s)`. Exact all-arm realized-rank equality is withheld.
-4. **No general steering, sequential rollout, or causal intervention claim:**
+4. **No general steering, sequential rollout, or causal/withdrawal claim:**
    `H4` measures single-prompt four-label joint correctness (not sequential
    multi-turn execution), `0/8` normalized `mid_all_tok_inj` arms cleared both
-   `H1` and `H4`, and no causal intervention or general steering promotion is
-   claimed (`general_steering_promotion = false`, `live_activation = false`).
+   `H1` and `H4`, and no causal intervention, withdrawal persistence, or
+   general steering promotion is claimed (`general_steering_promotion = false`,
+   `raw_superiority_claimed = false`,
+   `readout_shift_only_v1_attribution_claimed = false`,
+   `causal_or_withdrawal_intervention_tested = false`,
+   `sequential_multiturn_rollout_tested = false`, `live_activation = false`).
+   Default CLI/API checks run pinned (`verify_sha256=True`); opt-out
+   `verify_sha256=False` enforces structural consistency and pinned source/cell
+   checks separately from full-file SHA pinning.
 
 ## Verify Offline
 
