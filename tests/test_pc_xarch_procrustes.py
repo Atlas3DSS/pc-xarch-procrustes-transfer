@@ -583,8 +583,10 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             def _assert_rejected(name: str, mut_doc: dict[str, object], *, verify_sha: bool = False) -> None:
                 mp = tdp / f"{name}.json"
                 mp.write_text(json.dumps(mut_doc, allow_nan=True), encoding="utf-8")
-                with self.assertRaises(ValueError, msg=f"MUTATION_ACCEPTED:{name}"):
+                with self.assertRaises(ValueError, msg=f"AUDIT_MUTATION_ACCEPTED:{name}"):
                     audit_prospective_v1_v2_addendum(mp, verify_sha256=verify_sha)
+                with self.assertRaises(ValueError, msg=f"LOADER_MUTATION_ACCEPTED:{name}"):
+                    load_pdk_dark_07_addendum(mp, verify_sha256=verify_sha)
 
             # Pinned SHA rejection
             m0 = copy.deepcopy(doc)
@@ -662,14 +664,18 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             m12["v2_prospective_conditional"]["confirmation_arms"][4]["h4_AB_ville_mt"] = "NaN"
             _assert_rejected("m12_ville_str_nan", m12)
 
-            # (13) v2[4].h4_AB_ville_mt=1e999 (numeric infinity / overflow)
+            # (13) v2[4].h4_AB_ville_mt=1e999 (numeric infinity / overflow targeting v2[4] specifically!)
+            m13 = copy.deepcopy(doc)
+            m13["v2_prospective_conditional"]["confirmation_arms"][4]["h4_AB_ville_mt"] = "__INF_SENTINEL__"
             p13 = tdp / "m13_ville_inf.json"
             p13.write_text(
-                json.dumps(doc).replace('"h4_AB_ville_mt": 35.5271', '"h4_AB_ville_mt": 1e999', 1),
+                json.dumps(m13).replace('"__INF_SENTINEL__"', "1e999"),
                 encoding="utf-8",
             )
-            with self.assertRaises(ValueError, msg="MUTATION_ACCEPTED:m13_ville_inf"):
+            with self.assertRaises(ValueError, msg="AUDIT_MUTATION_ACCEPTED:m13_ville_inf"):
                 audit_prospective_v1_v2_addendum(p13, verify_sha256=False)
+            with self.assertRaises(ValueError, msg="LOADER_MUTATION_ACCEPTED:m13_ville_inf"):
+                load_pdk_dark_07_addendum(p13, verify_sha256=False)
 
             # (14) v2[4]=deepcopy(v2[5]) (duplicate arm key)
             m14 = copy.deepcopy(doc)
@@ -703,15 +709,91 @@ class TestPCXarchProcrustesStandalone(unittest.TestCase):
             m19["provenance_sha256"]["v2_results_sha256"] = "0" * 64
             _assert_rejected("m19_prov_zeros", m19)
 
-            # Bonus (20): duplicate diagonal disagreement across pairs sharing same model
+            # (20) Duplicate diagonal disagreement across pairs sharing same model
             m20 = copy.deepcopy(doc)
             m20["v2_prospective_conditional"]["confirmation_arms"][4]["h1_AA_min_delta_bp"] = 999
             _assert_rejected("m20_dup_diag_disagree", m20)
 
-            # Bonus (21): verify_sha256=False on unmutated doc still passes cleanly with sha256_verified=False
-            aud_optout = audit_prospective_v1_v2_addendum(verify_sha256=False)
+            # (A) Simultaneous BGE RMS arm min raise + miss pop -> rep 8/8 contrary to pinned conf_07=-208
+            ma = copy.deepcopy(doc)
+            ma["v2_prospective_conditional"]["confirmation_arms"][1]["h1_BB_min_delta_bp"] = 208
+            ma["v2_prospective_conditional"]["confirmation_arms"][7]["h1_BB_min_delta_bp"] = 208
+            rep_dfa = ma["v2_prospective_conditional"]["strict_diagonal_floor_by_unique_model_arm"]["rep_midlayer"]
+            rep_dfa["misses"].pop(0)
+            rep_dfa["normalized_h1_pass"] = 8
+            rep_dfa["including_raw_h1_pass"] = 11
+            _assert_rejected("mA_pinned_miss_erased", ma)
+
+            # (B) Cliff bucket leaving 3+9+3+16+16=47/48
+            mb = copy.deepcopy(doc)
+            mb_arm = mb["v2_prospective_conditional"]["confirmation_arms"][4]
+            mb_arm["h4_AB_min_delta_bp"] = 0
+            mb_arm["h4_AB_ville_mt"] = 21.3163
+            mb_arm["h4_cleared"] = False
+            mb_arm["conf_verdict_nominal"] = "SURVIVED_1STEP_WITH_MULTISTEP_CLIFF"
+            mb_arm["conf_verdict_bonf16"] = "SURVIVED_1STEP_WITH_MULTISTEP_CLIFF"
+            mb["v2_prospective_conditional"]["normalized_panel_summary"]["rep_midlayer"]["h4_cleared"] = 7
+            mb["v2_prospective_conditional"]["normalized_panel_summary"]["rep_midlayer"]["both_cleared"] = 3
+            mb["v2_prospective_conditional"]["ledger_full_denominator"]["normalized_confirmation_survived"] = 3
+            _assert_rejected("mB_cliff_bucket_47of48", mb)
+
+            # (C) Unpinned v2_calibration_diagnostic.scope
+            mc = copy.deepcopy(doc)
+            mc["v2_calibration_diagnostic"]["scope"] = "V1 FAILED EXCLUSIVELY DUE TO READOUT SHIFT"
+            _assert_rejected("mC_cal_scope", mc)
+
+            # Follow-up mutations: aligned=0 vs positive delta/H4, Ville=999, p="3/4001", trailing "\n",
+            # nominal!=Bonf, v1[1] dup diag, comparator="superior_to_raw", bool False in panel summary
+            mf1 = copy.deepcopy(doc)
+            mf1["v2_prospective_conditional"]["confirmation_arms"][4]["h1_AB_mean_aligned_bp"] = 0
+            _assert_rejected("mF1_aligned_zero_pos_delta", mf1)
+
+            mf2 = copy.deepcopy(doc)
+            mf2["v2_prospective_conditional"]["confirmation_arms"][0]["h1_AB_mean_aligned_bp"] = 0
+            _assert_rejected("mF2_h1_zero_h4_pos", mf2)
+
+            mf3 = copy.deepcopy(doc)
+            mf3["v2_prospective_conditional"]["confirmation_arms"][4]["h1_AB_ville_mt"] = 999
+            _assert_rejected("mF3_ville_999_all16", mf3)
+
+            mf4 = copy.deepcopy(doc)
+            mf4["v2_prospective_conditional"]["confirmation_arms"][4]["h1_AB_paired_p_raw"] = "3/4001"
+            _assert_rejected("mF4_p_3_over_4001_all16", mf4)
+
+            mf5 = copy.deepcopy(doc)
+            mf5["v2_prospective_conditional"]["confirmation_arms"][4]["h1_AB_paired_p_raw"] = "1/4001\n"
+            _assert_rejected("mF5_p_trailing_newline", mf5)
+
+            mf6 = copy.deepcopy(doc)
+            mf6["v2_prospective_conditional"]["confirmation_arms"][4]["conf_verdict_nominal"] = "KILLED_PROSPECTIVE_STEERING_NULL"
+            _assert_rejected("mF6_nominal_contradicts_bonf", mf6)
+
+            mf7 = copy.deepcopy(doc)
+            mf7["v1_scoped_nogo"]["confirmation_arms"][1]["h1_AA_mean_delta_bp"] = 9999
+            _assert_rejected("mF7_v1_dup_diag", mf7)
+
+            mf8 = copy.deepcopy(doc)
+            mf8["v2_prospective_conditional"]["statistical_gate"]["comparator"] = "superior_to_raw"
+            _assert_rejected("mF8_comparator", mf8)
+
+            mf9 = copy.deepcopy(doc)
+            mf9["v2_prospective_conditional"]["normalized_panel_summary"]["mid_all_tok_inj"]["h1_cleared"] = False
+            _assert_rejected("mF9_bool_panel_summary", mf9)
+
+            # Positive opt-out contract test: re-formatted / key-reordered / arm-reordered JSON
+            # with identical values FAILS verify_sha256=True and PASSES verify_sha256=False!
+            reordered = copy.deepcopy(doc)
+            reordered["v1_scoped_nogo"]["confirmation_arms"].reverse()
+            reordered["v2_prospective_conditional"]["confirmation_arms"].reverse()
+            p_reord = tdp / "reordered_identical.json"
+            p_reord.write_text(json.dumps(reordered, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                audit_prospective_v1_v2_addendum(p_reord, verify_sha256=True)
+            aud_optout = audit_prospective_v1_v2_addendum(p_reord, verify_sha256=False)
             self.assertFalse(aud_optout["sha256_verified"])
             self.assertEqual(aud_optout["v2_prospective_conditional"]["survivors_count"], 4)
+            loaded_optout, _ = load_pdk_dark_07_addendum(p_reord, verify_sha256=False)
+            self.assertEqual(loaded_optout["schema"], doc["schema"])
 
 
 if __name__ == "__main__":

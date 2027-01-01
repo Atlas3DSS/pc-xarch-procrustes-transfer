@@ -195,9 +195,11 @@ explicitly separated replacement arms:
    `readout_shift_only_v1_attribution_claimed = false`,
    `causal_or_withdrawal_intervention_tested = false`,
    `sequential_multiturn_rollout_tested = false`, `live_activation = false`).
-   Default CLI/API checks run pinned (`verify_sha256=True`); opt-out
-   `verify_sha256=False` enforces structural consistency and pinned source/cell
-   checks separately from full-file SHA pinning.
+   Default CLI/API checks run pinned (`verify_sha256=True`, exact raw SHA-256);
+   opt-out `verify_sha256=False` (shared across loader and auditor) permits
+   whitespace, key-order, and keyed-list-order re-serialization only while
+   still enforcing all semantic derivations and a release-bound canonical
+   content SHA-256 digest.
 
 ## Verify Offline
 
